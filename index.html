@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>峡谷小冒险 · 公开版</title>
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:#eef2f7; --surface:#ffffff; --surface2:#e6edf5; --ink:#14202e; --dim:#5b6b7c;
+  --line:#d5dfe9; --accent:#0e7490; --accent-ink:#ffffff; --gold:#b45309; --gold-bg:#fef3c7;
+  --ok:#15803d; --warn-bg:#fff7e6; --warn-line:#f2d492; --code-bg:#0f2233; --code-ink:#bfe9ff;
+  --shadow:0 10px 30px rgba(20,40,60,.10);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0b1220; --surface:#141f31; --surface2:#1c2a42; --ink:#e8f1fa; --dim:#9db2c7;
+    --line:#2a3c58; --accent:#22d3ee; --accent-ink:#06202b; --gold:#fbbf24; --gold-bg:#3a2f10;
+    --ok:#4ade80; --warn-bg:#2c2410; --warn-line:#6b5518; --code-bg:#081826; --code-ink:#bfe9ff;
+    --shadow:0 10px 30px rgba(0,0,0,.4);
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  line-height:1.65;font-size:16px}
+.wrap{max-width:860px;margin:0 auto;padding:18px 16px calc(40px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+h1{font-size:30px;margin:6px 0 4px;letter-spacing:.02em}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:0 0 6px}
+p{margin:8px 0}
+.sub{color:var(--dim);margin-top:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;
+  padding:18px;margin:16px 0;box-shadow:var(--shadow)}
+.tabs{display:flex;gap:8px;background:var(--surface2);border-radius:999px;padding:5px;margin:14px 0 4px}
+.tabs button{flex:1;border:0;background:transparent;color:var(--dim);font:inherit;font-weight:700;
+  padding:11px 8px;border-radius:999px;cursor:pointer;min-height:44px}
+.tabs button.on{background:var(--surface);color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;cursor:pointer;
+  font:inherit;font-weight:800;border-radius:14px;padding:14px 20px;min-height:52px;text-decoration:none}
+.btn-main{background:var(--accent);color:var(--accent-ink);width:100%;font-size:18px}
+.btn-ghost{background:var(--surface2);color:var(--ink)}
+.btn:active{transform:scale(.98)}
+.linkbox{background:var(--code-bg);color:var(--code-ink);border-radius:12px;padding:12px 14px;
+  font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14.5px;word-break:break-all;margin:10px 0}
+ol.steps{list-style:none;counter-reset:step;margin:0;padding:0}
+ol.steps>li{counter-increment:step;position:relative;padding:4px 0 16px 52px}
+ol.steps>li::before{content:counter(step);position:absolute;left:0;top:2px;width:36px;height:36px;
+  border-radius:50%;background:var(--accent);color:var(--accent-ink);font-weight:800;
+  display:flex;align-items:center;justify-content:center;font-size:17px}
+ol.steps>li:not(:last-child)::after{content:"";position:absolute;left:17px;top:44px;bottom:2px;
+  width:2px;background:var(--line)}
+ol.steps b.en{white-space:nowrap}
+.tag{display:inline-block;background:var(--gold-bg);color:var(--gold);font-weight:800;font-size:13px;
+  border-radius:999px;padding:2px 10px;vertical-align:2px}
+.tag.ok{background:transparent;color:var(--ok);border:1.5px solid var(--ok)}
+.note{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:12px;padding:10px 14px;margin:10px 0}
+.small{font-size:14px;color:var(--dim)}
+.ext{display:inline-flex;align-items:center;gap:6px;font-weight:800;color:var(--accent);
+  text-decoration:none;padding:8px 0;min-height:40px}
+.ext::after{content:"↗";font-size:14px}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.vs .col{background:var(--surface2);border-radius:14px;padding:14px}
+.vs ul{margin:6px 0;padding-left:20px}
+@media (max-width:560px){.vs{grid-template-columns:1fr} h1{font-size:26px}}
+details{border-top:1px solid var(--line);padding:6px 0}
+details:first-of-type{border-top:0}
+summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px}
+details p{margin:0 0 10px;color:var(--dim)}
+#gameSec{display:none}
+#gameSec.show{display:block}
+#guideSec.hide{display:none}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.pill{background:var(--gold-bg);color:var(--gold);font-weight:800;border-radius:999px;padding:5px 13px;font-size:14px}
+.pill.plain{background:var(--surface2);color:var(--ink)}
+.heroes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+.hero{border:2px solid var(--line);background:var(--surface2);border-radius:16px;padding:14px 10px;
+  cursor:pointer;text-align:center;font:inherit;color:var(--ink);min-height:44px}
+.hero.on{border-color:var(--hc)}
+.hero .dot{width:44px;height:44px;border-radius:50%;margin:0 auto 8px;background:var(--hc);
+  display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:19px}
+.hero .role{font-weight:900;font-size:17px}
+.hero .desc{font-size:12.5px;color:var(--dim);line-height:1.45;margin-top:4px}
+.stages{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.stage{border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:999px;
+  padding:9px 15px;font:inherit;font-weight:700;cursor:pointer;min-height:42px}
+.stage.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.stage:disabled{opacity:.38;cursor:default}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+@media (max-width:560px){.grid2{grid-template-columns:1fr}.heroes{gap:7px}
+  .hero{padding:10px 5px}.hero .desc{display:none}}
+.shopitem,.skinitem{display:flex;align-items:center;gap:12px;background:var(--surface2);
+  border-radius:14px;padding:12px;margin:8px 0}
+.shopitem .ic{width:42px;height:42px;flex:none;border-radius:12px;background:var(--gold-bg);
+  color:var(--gold);font-weight:900;display:flex;align-items:center;justify-content:center;font-size:18px}
+.shopitem .grow,.skinitem .grow{flex:1;min-width:0}
+.shopitem button,.skinitem button{border:0;border-radius:11px;padding:11px 14px;font:inherit;
+  font-weight:800;cursor:pointer;background:var(--accent);color:var(--accent-ink);min-height:44px;white-space:nowrap}
+.shopitem button:disabled,.skinitem button:disabled{background:var(--line);color:var(--dim);cursor:default}
+.swatch{width:46px;height:46px;flex:none;border-radius:12px;border:2px solid var(--line)}
+#battle{display:none}
+#battle.show{display:block}
+#cvwrap{position:relative;max-width:430px;margin:0 auto;border-radius:18px;overflow:hidden;
+  border:1px solid var(--line);background:#0b1026}
+canvas{display:block;width:100%;height:auto;touch-action:none}
+#banner{position:absolute;left:0;right:0;top:16%;text-align:center;color:#fff;font-weight:900;
+  font-size:24px;text-shadow:0 2px 12px rgba(0,0,0,.7);pointer-events:none;opacity:0;transition:opacity .25s;padding:0 12px}
+#banner small{display:block;font-size:15px;font-weight:700}
+.controls{max-width:430px;margin:12px auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.controls button{border:0;border-radius:15px;padding:13px 4px;font:inherit;font-weight:900;cursor:pointer;
+  background:var(--surface2);color:var(--ink);min-height:58px}
+.controls button small{display:block;font-size:11.5px;font-weight:600;color:var(--dim)}
+.controls .atk{background:var(--accent);color:var(--accent-ink)}
+.controls .atk small{color:inherit;opacity:.75}
+.controls .ult{background:linear-gradient(135deg,#b45309,#f59e0b);color:#fff}
+.controls .ult small{color:#fff;opacity:.85}
+.controls .ult.ready{box-shadow:0 0 0 3px var(--gold),0 0 22px rgba(245,158,11,.65)}
+.controls button:disabled{opacity:.45;cursor:default}
+.move{display:grid;grid-template-columns:1fr 1fr;gap:9px;max-width:430px;margin:9px auto 0}
+.move button{border-radius:15px;padding:14px;font:inherit;font-weight:900;cursor:pointer;
+  background:var(--surface);color:var(--ink);border:1.5px solid var(--line);min-height:54px;user-select:none}
+.result{text-align:center}
+.hidden{display:none!important}
+footer{color:var(--dim);font-size:13.5px;text-align:center;margin-top:26px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="no-export">
+    <h1>峡谷小冒险 · 公开版</h1>
+    <p class="sub">把游戏放到你自己的免费托管账号上，拿到一条长期有效、全球免登录打开的链接。</p>
+    <div class="tabs" role="tablist">
+      <button id="tabGuide" class="on" type="button">注册托管教程</button>
+      <button id="tabGame" type="button">先玩一局</button>
+    </div>
+  </div>
+
+  <section id="guideSec" class="no-export">
+    <div class="card">
+      <h2>最终拿到的链接长这样</h2>
+      <div class="linkbox">https://你的用户名.github.io/xia-gu-xiao-mou-xian/</div>
+      <p>任何人点开就能玩，<b>不用注册、不用登录、不用装 App</b>。链接在你自己的账号名下，<b>长期有效、完全免费</b>，以后游戏更新了重新上传一次就行。</p>
+      <p class="small">全程大约 10 分钟，只需要一个常用邮箱。建议用电脑操作（上传文件更顺手），手机浏览器也能完成。</p>
+    </div>
+
+    <div class="card">
+      <h2>第 0 步：下载游戏文件</h2>
+      <p>点下面按钮，把游戏下载成一个文件，文件名必须是 <b>index.html</b>（全小写，别改名）。</p>
+      <button class="btn btn-main" id="dlBtn" type="button">下载游戏文件 index.html</button>
+      <p class="small">iPhone 上如果弹出预览，点分享按钮选「存储到文件」；电脑上会直接下载到「下载」文件夹。双击这个文件就能离线玩，先确认它没问题再往下走。</p>
+    </div>
+
+    <div class="card">
+      <h2>路线 A：GitHub Pages <span class="tag">推荐 · 最长久</span></h2>
+      <p>GitHub 是全球最大的代码托管站，它的 Pages 功能免费把你的文件变成公开网页，没有流量积分之类的限制，最适合长期放。</p>
+      <ol class="steps">
+        <li>
+          <h3>注册 GitHub 账号</h3>
+          <a class="ext" href="https://github.com/signup" target="_blank" rel="noopener">打开 github.com/signup</a>
+          <p>最省事：点 <b class="en">Continue with Google</b> 或 <b class="en">Continue with Apple</b> 一键注册。也可以填邮箱、密码、用户名手动注册，密码存进 iPhone 的「密码」App 里。</p>
+          <p><b>用户名要想好</b>，它会出现在你的链接里，而且全站唯一、以后不好改。可以用全小写字母加连字符，比如 <b>lvg-liulangji</b>、<b>morgan-rv</b> 这种；如果提示已被占用，后面加个数字。</p>
+          <p>注册时会往邮箱发验证码，去邮箱抄回来填上验证。后面如果问你一堆偏好问题，点 <b class="en">Skip</b> 跳过就行。</p>
+        </li>
+        <li>
+          <h3>新建一个仓库（就是放游戏的文件夹）</h3>
+          <p>登录后点右上角的 <b>＋</b>，选 <b class="en">New repository</b>。</p>
+          <p><b class="en">Repository name</b> 填 <b>xia-gu-xiao-mou-xian</b>（这段也会出现在链接里）；下面选 <b class="en">Public</b>（公开，免费版必须选这个，别人才能打开）；其他都不用勾，点绿色按钮 <b class="en">Create repository</b>。</p>
+        </li>
+        <li>
+          <h3>上传游戏文件</h3>
+          <p>在仓库页面点 <b class="en">Add file → Upload files</b>，把刚下载的 <b>index.html</b> 拖进去（手机上点选择文件，从「文件」里选），然后点 <b class="en">Commit changes</b> 确认上传。</p>
+        </li>
+        <li>
+          <h3>打开 Pages 开关</h3>
+          <p>点仓库顶部的 <b class="en">Settings</b>，左边菜单点 <b class="en">Pages</b>。</p>
+          <p><b class="en">Source</b> 选 <b class="en">Deploy from a branch</b>；<b class="en">Branch</b> 选 <b>main</b>，文件夹选 <b>/ (root)</b>，点 <b class="en">Save</b>。</p>
+        </li>
+        <li>
+          <h3>等一两分钟，拿链接</h3>
+          <p>刷新这个 Pages 页面，顶部会出现 <b class="en">Your site is live at</b> 和你的链接，点 <b class="en">Visit site</b> 就能打开游戏。第一次最慢等 10 分钟，如果打开是 404，先别急，等一会儿再刷新。</p>
+          <div class="linkbox">https://你的用户名.github.io/xia-gu-xiao-mou-xian/</div>
+          <p>把这条链接发给朋友，或者发到抖音评论区、个人主页，谁点开都能直接玩。</p>
+        </li>
+      </ol>
+      <div class="note"><b>注册完顺手做一件事：</b>GitHub 以后可能要求开启双重验证（2FA）。在 Settings → Password and authentication 里按提示绑一下手机验证器，以后登录多输一个验证码，账号更安全，也不会被锁在门外。</div>
+    </div>
+
+    <div class="card">
+      <h2>路线 B：Netlify <span class="tag ok">上手最快</span></h2>
+      <p>不想碰 GitHub 的话，Netlify 是拖拽式托管，注册完把文件拖进去就上线。</p>
+      <ol class="steps">
+        <li>
+          <h3>注册 Netlify 账号</h3>
+          <a class="ext" href="https://app.netlify.com/signup" target="_blank" rel="noopener">打开 app.netlify.com/signup</a>
+          <p>用邮箱注册，或点 <b class="en">Sign up with GitHub</b>（如果你已经有 GitHub 账号）。不用绑信用卡。</p>
+          <div class="note"><b>注意顺序：先注册登录，再上传。</b>没登录直接拖文件也能生成链接，但那是临时链接，有密码保护、还会过期；登录后上传的才是长期有效的。</div>
+        </li>
+        <li>
+          <h3>拖入游戏文件</h3>
+          <a class="ext" href="https://app.netlify.com/drop" target="_blank" rel="noopener">打开 app.netlify.com/drop</a>
+          <p>把 <b>index.html</b> 拖进页面上的大框里，等十几秒，它会给你一个 <b>随机名字.netlify.app</b> 的链接，点开就能玩。</p>
+        </li>
+        <li>
+          <h3>改个好记的名字（可选）</h3>
+          <p>进这个站点的 <b class="en">Site configuration</b>，找到 <b class="en">Change site name</b>，改成比如 <b>xia-gu-xiao-mou-xian</b>，链接就变成：</p>
+          <div class="linkbox">https://xia-gu-xiao-mou-xian.netlify.app/</div>
+        </li>
+      </ol>
+      <p class="small">小提醒：Netlify 免费版每月有一份额度（部署和访问都算），自己和朋友玩绰绰有余；如果以后链接被很多人打开、访问量很大，可能当月暂停。想一劳永逸，还是路线 A 的 GitHub 更稳。</p>
+    </div>
+
+    <div class="card">
+      <h2>两条路线怎么选</h2>
+      <div class="vs">
+        <div class="col">
+          <h3>GitHub Pages</h3>
+          <ul>
+            <li>长期最稳，免费额度很宽松</li>
+            <li>链接带你的用户名，像个正式主页</li>
+            <li>步骤多两步，约 10 分钟</li>
+            <li>以后还能放别的网页、攻略页</li>
+          </ul>
+        </div>
+        <div class="col">
+          <h3>Netlify</h3>
+          <ul>
+            <li>拖拽上线，最快 3 分钟</li>
+            <li>名字可改，链接短</li>
+            <li>免费版有每月额度</li>
+            <li>更新游戏再拖一次就行</li>
+          </ul>
+        </div>
+      </div>
+      <p>我的建议：<b>直接走 GitHub</b>，一次注册，以后所有小游戏、攻略页都能放，链接长期不变。</p>
+    </div>
+
+    <div class="card">
+      <h2>以后游戏更新了怎么办</h2>
+      <p><b>GitHub：</b>打开仓库 → <b class="en">Add file → Upload files</b> → 上传新版 index.html（同名会覆盖）→ <b class="en">Commit changes</b>。等一两分钟，链接不变，内容自动变新。</p>
+      <p><b>Netlify：</b>进站点页面，把新版文件再拖到部署区即可，链接不变。</p>
+      <p>你不用自己改文件——游戏有新版时我给你新文件，你照上面覆盖上传一次就行。</p>
+    </div>
+
+    <div class="card">
+      <h2>常见问题</h2>
+      <details><summary>真的免费吗？要绑卡吗？</summary><p>两家都免费、都不用绑信用卡。GitHub Pages 和 Netlify 免费版对个人小游戏完全够用。</p></details>
+      <details><summary>别人打开要登录吗？</summary><p>不用。注册登录只是你上传文件时需要，访客点链接直接玩，和打开普通网页一样。</p></details>
+      <details><summary>国内能打开吗？</summary><p>github.io 和 netlify.app 在大多数地方能打开，但个别地区、个别网络下可能慢或打不开，这是域名本身的网络限制，换个网络或开流量试试。发之前先让朋友试一下。</p></details>
+      <details><summary>打开是 404 怎么办？</summary><p>依次检查：文件名是不是全小写 index.html；文件是不是直接在仓库最外层（没套文件夹）；Settings → Pages 里分支选的是不是 main、文件夹是不是 / (root)；刚开通的话等 10 分钟再刷新。</p></details>
+      <details><summary>仓库选 Public，别人能看到我的文件吗？</summary><p>能看到这个游戏文件本身，就像任何公开网页的源码一样，里面没有任何你的个人信息和账号数据，放心。</p></details>
+      <details><summary>注册时卡住了怎么办？</summary><p>把卡住的那一页截图发给我，我看着屏幕一步步带你点。密码和验证码不用发给我，你自己填就行。</p></details>
+    </div>
+
+    <div class="card">
+      <h2>弄好之后</h2>
+      <p>把你的链接发给我，我帮你打开检查一遍：能不能免登录进、手机上玩顺不顺。以后想换游戏、加新关卡，链接都不用换。</p>
+      <button class="btn btn-ghost" id="toGame" type="button">先玩一局公开版 →</button>
+    </div>
+  </section>
+
+  <section id="gameSec">
+    <div id="lobby">
+      <div class="card">
+        <h2>峡谷小冒险</h2>
+        <p class="sub">点技能打小兵野怪 · 抢蓝 BUFF · 躲 Boss 红圈放大招 · 解锁云南景点皮肤</p>
+        <div class="pills">
+          <span class="pill" id="pGold">金币 0</span>
+          <span class="pill plain" id="pLevel">Lv.1</span>
+          <span class="pill plain" id="pSkin">皮肤：峡谷夜色</span>
+        </div>
+        <h3>选择英雄</h3>
+        <div class="heroes" id="heroes"></div>
+        <h3>选择关卡</h3>
+        <div class="stages" id="stages"></div>
+        <p class="small" id="stageInfo"></p>
+        <button class="btn btn-main" id="startBtn" type="button">开始战斗</button>
+        <p class="small">玩法：点「普攻」和技能打怪攒金币；左右按钮或拖动战场走位，Boss 放红色范围圈时赶紧躲开或按「闪避」；大招能量满了会发光，抓住时机放。打野怪抢蓝 BUFF，技能冷却飞快。进度在本次打开期间保留。</p>
+      </div>
+      <div class="card">
+        <h2>装备商店</h2>
+        <div id="shop"></div>
+      </div>
+      <div class="card">
+        <h2>云南景点皮肤</h2>
+        <p class="small">打赢 Boss 解锁对应景点，换上后峡谷立刻变装。房车一直停在战场左下角陪你。</p>
+        <div id="skins"></div>
+      </div>
+    </div>
+
+    <div id="battle">
+      <div class="pills" style="justify-content:center">
+        <span class="pill plain" id="bStage">第 1 关</span>
+        <span class="pill" id="bGold">金币 0</span>
+        <span class="pill plain" id="bWave">第 1 波</span>
+      </div>
+      <div id="cvwrap">
+        <canvas id="cv" width="400" height="560" aria-label="峡谷战场"></canvas>
+        <div id="banner"></div>
+      </div>
+      <div class="controls">
+        <button type="button" id="btnS1"></button>
+        <button type="button" id="btnAtk" class="atk">普攻<small>点点点</small></button>
+        <button type="button" id="btnS2"></button>
+        <button type="button" id="btnDodge">闪避<small>躲红圈</small></button>
+        <button type="button" id="btnUlt" class="ult"></button>
+        <button type="button" id="btnQuit">撤退<small>回大厅</small></button>
+      </div>
+      <div class="move">
+        <button type="button" id="mvL" aria-label="向左走位">◀ 向左</button>
+        <button type="button" id="mvR" aria-label="向右走位">向右 ▶</button>
+      </div>
+    </div>
+
+    <div id="result" class="card result hidden">
+      <h2 id="rTitle">通关！</h2>
+      <p id="rText"></p>
+      <p><span id="rSkin" class="pill hidden"></span></p>
+      <div class="grid2">
+        <button class="btn btn-ghost" id="rLobby" type="button">回大厅升级</button>
+        <button class="btn btn-main" id="rNext" type="button">下一关</button>
+      </div>
+    </div>
+  </section>
+
+  <footer class="no-export">峡谷小冒险公开版 · 链接在你自己账号名下，长期有效</footer>
+</div>
+
+<script>
+"use strict";
+var HEROES=[
+ {id:"marksman",name:"风行者",role:"射手",color:"#22d3ee",dark:"#0e7490",atk:27,hp:540,atkCd:.42,speed:215,
+  desc:"攻速快、走位灵活，箭箭穿心。",
+  s1:{name:"万箭齐发",short:"万箭",cd:6,desc:"对所有敌人射一箭"},
+  s2:{name:"疾风步",short:"疾风",cd:9,desc:"回血并加速"},
+  ult:{name:"箭雨倾盆",desc:"箭雨覆盖全场"}},
+ {id:"mage",name:"星语者",role:"法师",color:"#a78bfa",dark:"#6d28d9",atk:35,hp:450,atkCd:.55,speed:195,
+  desc:"爆发恐怖，冰火两重天。",
+  s1:{name:"烈焰火球",short:"火球",cd:5,desc:"大火球范围伤害"},
+  s2:{name:"极寒冰冻",short:"冰冻",cd:10,desc:"冻结所有敌人"},
+  ult:{name:"流星火雨",desc:"流星砸满全场"}},
+ {id:"assassin",name:"影刃",role:"刺客",color:"#fb7185",dark:"#be123c",atk:41,hp:480,atkCd:.38,speed:240,
+  desc:"刀刀暴击，收割残血。",
+  s1:{name:"影袭突进",short:"影袭",cd:5,desc:"突进重击最近敌人"},
+  s2:{name:"暗影狂暴",short:"狂暴",cd:11,desc:"暴击攻速大增"},
+  ult:{name:"千刃绝杀",desc:"全场连斩三刀"}}
+];
+var SKINS=[
+ {id:"canyon",name:"峡谷夜色",unlock:0,top:"#0b1026",bottom:"#274b73",ground:"#173a2e",lane:"#2c5f4a",accent:"#22d3ee",blurb:"梦开始的地方"},
+ {id:"dukezong",name:"独克宗雪景",unlock:1,top:"#7fb2d9",bottom:"#e8f2fa",ground:"#dfeaf2",lane:"#c3d6e4",accent:"#38bdf8",blurb:"雪落古城，转经筒旁"},
+ {id:"lijiang",name:"丽江古城晨光",unlock:2,top:"#f59e0b",bottom:"#fde68a",ground:"#7c5a3a",lane:"#9a7350",accent:"#f97316",blurb:"清晨的古城最安静"},
+ {id:"yulong",name:"玉龙雪山",unlock:3,top:"#2563eb",bottom:"#bae6fd",ground:"#e2e8f0",lane:"#cbd5e1",accent:"#60a5fa",blurb:"雪山脚下，蓝月谷边"},
+ {id:"erhai",name:"洱海晚风",unlock:4,top:"#0f766e",bottom:"#99f6e4",ground:"#155e52",lane:"#1d7a68",accent:"#2dd4bf",blurb:"环海骑行，风吹麦浪"},
+ {id:"banna",name:"西双版纳雨林",unlock:5,top:"#14532d",bottom:"#4ade80",ground:"#166534",lane:"#15803d",accent:"#4ade80",blurb:"热带雨林，孔雀开屏"},
+ {id:"meili",name:"梅里日照金山",unlock:6,top:"#7c2d12",bottom:"#fbbf24",ground:"#57534e",lane:"#78716c",accent:"#fbbf24",blurb:"日照金山，一年好运"}
+];
+var ITEMS=[
+ {id:"blade",name:"破军之刃",icon:"刃",desc:"攻击 +18",price:150},
+ {id:"armor",name:"生命铠甲",icon:"铠",desc:"生命上限 +170",price:140},
+ {id:"boots",name:"疾风之靴",icon:"靴",desc:"移速 +8%，冷却 -6%",price:120},
+ {id:"vamp",name:"吸血之刃",icon:"血",desc:"吸血 +6%",price:180},
+ {id:"crit",name:"暴击徽章",icon:"暴",desc:"暴击率 +12%",price:170},
+ {id:"book",name:"贤者之书",icon:"书",desc:"技能伤害 +25%",price:190}
+];
+var BOSS=["峡谷魔像","雪山巨魔","古城守卫","冰霜巨龙","洱海水怪","雨林毒蛛","金山魔王"];
+var STAGES=["峡谷入口","独克宗雪原","丽江古城","玉龙雪山脚","洱海之畔","版纳雨林","梅里雪山"];
+var P={hero:"marksman",gold:120,level:1,xp:0,maxStage:1,stage:1,skins:["canyon"],skin:"canyon",eq:{}};
+function hero(){for(var i=0;i<HEROES.length;i++)if(HEROES[i].id===P.hero)return HEROES[i];return HEROES[0];}
+function skin(){for(var i=0;i<SKINS.length;i++)if(SKINS[i].id===P.skin)return SKINS[i];return SKINS[0];}
+function eq(id){return P.eq[id]||0;}
+function price(it){return Math.round(it.price*(1+eq(it.id)*.95)/10)*10;}
+function stats(){var h=hero();return{
+ atk:h.atk+(P.level-1)*4+eq("blade")*18,
+ maxHp:h.hp+(P.level-1)*45+eq("armor")*170,
+ crit:.12+eq("crit")*.12+(P.hero==="assassin"?.10:0),
+ vamp:eq("vamp")*.06, skillMul:1+eq("book")*.25,
+ speed:h.speed*Math.pow(1.08,eq("boots")), cdMul:Math.pow(.94,eq("boots"))};}
+function $(id){return document.getElementById(id);}
+
+function renderLobby(){
+ $("pGold").textContent="金币 "+P.gold;
+ $("pLevel").textContent="Lv."+P.level+" · 经验 "+P.xp+"/"+(60+P.level*45);
+ $("pSkin").textContent="皮肤："+skin().name;
+ var hh="";
+ HEROES.forEach(function(h){
+  hh+='<button type="button" class="hero'+(P.hero===h.id?" on":"")+'" data-hero="'+h.id+'" style="--hc:'+h.color+'" aria-label="选择英雄'+h.role+h.name+'">'
+   +'<div class="dot">'+h.role[0]+'</div><div class="role">'+h.role+' · '+h.name+'</div>'
+   +'<div class="desc">'+h.desc+'<br>'+h.s1.name+' / '+h.s2.name+' / 大招·'+h.ult.name+'</div></button>';
+ });
+ $("heroes").innerHTML=hh;
+ Array.prototype.forEach.call(document.querySelectorAll("[data-hero]"),function(b){
+  b.onclick=function(){P.hero=b.getAttribute("data-hero");renderLobby();};
+ });
+ var sh="";
+ for(var s=1;s<=7;s++){
+  sh+='<button type="button" class="stage'+(P.stage===s?" on":"")+'" data-stage="'+s+'"'+(s>P.maxStage?" disabled":"")+'>第 '+s+' 关</button>';
+ }
+ $("stages").innerHTML=sh;
+ Array.prototype.forEach.call(document.querySelectorAll("[data-stage]"),function(b){
+  b.onclick=function(){P.stage=+b.getAttribute("data-stage");renderLobby();};
+ });
+ var unlockSkin=SKINS[P.stage];
+ $("stageInfo").textContent=STAGES[P.stage-1]+" · Boss："+BOSS[P.stage-1]
+   +(unlockSkin&&P.skins.indexOf(unlockSkin.id)<0?" · 通关解锁「"+unlockSkin.name+"」皮肤":"");
+ var shop="";
+ ITEMS.forEach(function(it){
+  var lv=eq(it.id),pr=price(it),maxed=lv>=5;
+  shop+='<div class="shopitem"><div class="ic">'+it.icon+'</div><div class="grow"><b>'+it.name+'</b>'
+   +(lv?' <span class="tag">Lv.'+lv+'</span>':"")+'<div class="small">'+it.desc+'</div></div>'
+   +'<button type="button" data-buy="'+it.id+'"'+(maxed||P.gold<pr?" disabled":"")+'>'
+   +(maxed?"已满级":(P.gold>=pr?pr+" 金币升级":"还差 "+(pr-P.gold)+" 金币"))+'</button></div>';
+ });
+ $("shop").innerHTML=shop;
+ Array.prototype.forEach.call(document.querySelectorAll("[data-buy]"),function(b){
+  b.onclick=function(){
+   var it=ITEMS.filter(function(x){return x.id===b.getAttribute("data-buy");})[0];
+   var pr=price(it); if(P.gold<pr||eq(it.id)>=5)return;
+   P.gold-=pr; P.eq[it.id]=eq(it.id)+1; renderLobby();
+  };
+ });
+ var sk="";
+ SKINS.forEach(function(s){
+  var owned=P.skins.indexOf(s.id)>=0, on=P.skin===s.id;
+  sk+='<div class="skinitem"><div class="swatch" style="background:linear-gradient(180deg,'+s.top+','+s.bottom+' 60%,'+s.ground+')"></div>'
+   +'<div class="grow"><b>'+s.name+'</b><div class="small">'+s.blurb+(owned?"":" · 通关第 "+s.unlock+" 关解锁")+'</div></div>'
+   +'<button type="button" data-skin="'+s.id+'"'+(!owned||on?" disabled":"")+'>'+(on?"使用中":owned?"换上":"未解锁")+'</button></div>';
+ });
+ $("skins").innerHTML=sk;
+ Array.prototype.forEach.call(document.querySelectorAll("[data-skin]"),function(b){
+  b.onclick=function(){P.skin=b.getAttribute("data-skin");renderLobby();};
+ });
+}
+
+var W=400,H=560,HERO_Y=472,cv=$("cv"),ctx=cv.getContext("2d");
+var G=null,raf=0,lastT=0,moveDir=0;
+function banner(t,sub){
+ var b=$("banner"); b.innerHTML=t+(sub?"<small>"+sub+"</small>":""); b.style.opacity=1;
+ clearTimeout(banner._t); banner._t=setTimeout(function(){b.style.opacity=0;},1500);
+}
+function startBattle(){
+ var st=stats();
+ G={stage:P.stage,hp:st.maxHp,maxHp:st.maxHp,x:200,enemies:[],projs:[],eprojs:[],floats:[],
+    wave:0,between:1.2,cdAtk:0,cd1:0,cd2:0,cdDodge:0,ult:0,buff:0,freeze:0,rage:0,boost:0,
+    invuln:0,tele:null,teleCd:5,gold:0,xp:0,over:false,time:0,shake:0};
+ $("lobby").classList.add("hidden"); $("result").classList.add("hidden");
+ $("battle").classList.add("show");
+ $("bStage").textContent="第 "+G.stage+" 关 · "+STAGES[G.stage-1];
+ updateBtns(); banner("第 "+G.stage+" 关",STAGES[G.stage-1]+" · Boss："+BOSS[G.stage-1]);
+ lastT=performance.now(); cancelAnimationFrame(raf); raf=requestAnimationFrame(loop);
+}
+function spawnWave(){
+ G.wave++;
+ var s=G.stage,n=G.wave;
+ $("bWave").textContent=n<=3?("第 "+n+" / 3 波"):"Boss 战";
+ function add(kind,x,y){
+  var base={minion:{hp:120,atk:11,sp:34,r:17,gold:16,xp:14,color:"#94a3b8",name:"小兵"},
+            ranged:{hp:95,atk:13,sp:28,r:16,gold:20,xp:16,color:"#f59e0b",name:"远程兵"},
+            jungle:{hp:210,atk:16,sp:30,r:21,gold:34,xp:26,color:"#38bdf8",name:"蓝BUFF野怪"},
+            boss:{hp:1500,atk:30,sp:16,r:38,gold:260,xp:120,color:"#ef4444",name:BOSS[s-1]}}[kind];
+  var mul=1+(s-1)*.55+(n-1)*.18;
+  G.enemies.push({kind:kind,x:x,y:y,hp:base.hp*mul,maxHp:base.hp*mul,atk:base.atk*(1+(s-1)*.3),
+    sp:base.sp,r:base.r,gold:Math.round(base.gold*(1+(s-1)*.25)),xp:base.xp,
+    color:base.color,name:base.name,atkCd:1+Math.random(),summonCd:9});
+ }
+ if(n===1){for(var i=0;i<4;i++)add("minion",70+i*85,-30-i*55);}
+ else if(n===2){add("minion",80,-30);add("minion",320,-30);add("ranged",140,-110);add("ranged",260,-110);add("jungle",200,-190);}
+ else if(n===3){for(var j=0;j<3;j++)add("minion",80+j*120,-30-j*40);add("ranged",120,-170);add("ranged",280,-170);add("jungle",200,-250);}
+ else{add("boss",200,-60);banner(BOSS[s-1]+" 登场！","躲开红色范围圈，攒大招");}
+}
+function nearest(){var best=null,bd=1e9;G.enemies.forEach(function(e){var d=Math.abs(e.y-HERO_Y)+Math.abs(e.x-G.x)*.4;if(d<bd){bd=d;best=e;}});return best;}
+function float(x,y,text,color,size){G.floats.push({x:x,y:y,text:text,color:color||"#fff",size:size||15,life:1});}
+function damage(e,raw,skill){
+ var st=stats(),crit=Math.random()<st.crit+(G.rage>0?.25:0);
+ var dmg=raw*(skill?st.skillMul:1)*(crit?1.9:1)*(.92+Math.random()*.16);
+ e.hp-=dmg; G.ult=Math.min(100,G.ult+(skill?2:3.2));
+ if(st.vamp>0)G.hp=Math.min(G.maxHp,G.hp+dmg*st.vamp);
+ float(e.x+(Math.random()*24-12),e.y-e.r-6,(crit?"暴击 ":"")+Math.round(dmg),crit?"#fbbf24":"#ffffff",crit?19:15);
+ if(e.hp<=0&&!e.dead){
+  e.dead=true; G.gold+=e.gold; G.xp+=e.xp; G.ult=Math.min(100,G.ult+6);
+  float(e.x,e.y-30,"+"+e.gold+" 金币","#fbbf24",15);
+  if(e.kind==="jungle"){G.buff=8;banner("抢到蓝 BUFF！","8 秒内技能冷却减半");}
+  if(e.kind==="boss")endBattle(true);
+ }
+}
+function hurtHero(dmg){
+ if(G.invuln>0||G.over)return;
+ G.hp-=dmg; G.shake=.25; float(G.x,HERO_Y-46,"-"+Math.round(dmg),"#f87171",16);
+ if(G.hp<=0){G.hp=0;endBattle(false);}
+}
+function shoot(target,mul,color,size,skill){
+ if(!target)return;
+ G.projs.push({x:G.x,y:HERO_Y-30,target:target,mul:mul,color:color,size:size||6,skill:!!skill,sp:560});
+}
+function useAtk(){
+ if(!G||G.over||G.cdAtk>0)return;
+ var t=nearest(); if(!t)return;
+ G.cdAtk=hero().atkCd*(G.rage>0?.55:1);
+ shoot(t,1,hero().color,6,false);
+}
+function useS1(){
+ if(!G||G.over||G.cd1>0||!G.enemies.length)return;
+ var h=hero(),st=stats();
+ G.cd1=h.s1.cd*st.cdMul*(G.buff>0?.5:1);
+ if(P.hero==="marksman"){G.enemies.slice().forEach(function(e){shoot(e,1.7,h.color,6,true);});}
+ else if(P.hero==="mage"){
+  var t=nearest(); G.shake=.3;
+  G.enemies.slice().forEach(function(e){if(Math.hypot(e.x-t.x,e.y-t.y)<95)damage(e,st.atk*2.6,true);});
+  float(t.x,t.y-50,"烈焰火球","#fb923c",18);
+ }else{
+  var t2=nearest(); G.x=Math.max(36,Math.min(W-36,t2.x)); G.invuln=Math.max(G.invuln,.35);
+  damage(t2,st.atk*3.1,true); float(G.x,HERO_Y-60,"影袭！","#fb7185",18);
+ }
+ updateBtns();
+}
+function useS2(){
+ if(!G||G.over||G.cd2>0)return;
+ var h=hero(),st=stats();
+ G.cd2=h.s2.cd*st.cdMul*(G.buff>0?.5:1);
+ if(P.hero==="marksman"){
+  var heal=G.maxHp*.18; G.hp=Math.min(G.maxHp,G.hp+heal); G.boost=3;
+  float(G.x,HERO_Y-56,"+"+Math.round(heal),"#4ade80",18);
+ }else if(P.hero==="mage"){G.freeze=2.6;banner("极寒冰冻","敌人被冻住了，集火！");}
+ else{G.rage=6;banner("暗影狂暴","暴击与攻速大增");}
+ updateBtns();
+}
+function useUlt(){
+ if(!G||G.over||G.ult<100||!G.enemies.length)return;
+ var h=hero(),st=stats(); G.ult=0; G.shake=.45;
+ banner(h.ult.name,"");
+ if(P.hero==="assassin"){
+  for(var k=0;k<3;k++)(function(k){setTimeout(function(){
+   if(G&&!G.over)G.enemies.slice().forEach(function(e){damage(e,st.atk*1.7,true);});
+  },k*260);})(k);
+ }else{
+  var mul=P.hero==="mage"?3.4:2.6;
+  G.enemies.slice().forEach(function(e){damage(e,st.atk*mul,true);});
+  if(P.hero==="mage")setTimeout(function(){if(G&&!G.over)G.enemies.slice().forEach(function(e){damage(e,st.atk*1.6,true);});},350);
+ }
+ updateBtns();
+}
+function useDodge(){
+ if(!G||G.over||G.cdDodge>0)return;
+ G.cdDodge=3; G.invuln=.45;
+ var dir=moveDir||(G.x<W/2?1:-1);
+ G.x=Math.max(36,Math.min(W-36,G.x+dir*105));
+ float(G.x,HERO_Y-56,"闪避","#7dd3fc",15); updateBtns();
+}
+function endBattle(win){
+ if(G.over)return; G.over=true;
+ var bonus=win?80+G.stage*30:0, gold=G.gold+bonus, xp=G.xp+(win?40:0);
+ P.gold+=gold; P.xp+=xp;
+ var lvUp=false;
+ while(P.xp>=60+P.level*45){P.xp-=60+P.level*45;P.level++;lvUp=true;}
+ var unlocked=null;
+ if(win){
+  if(G.stage>=P.maxStage&&P.maxStage<7)P.maxStage=G.stage+1;
+  var s=SKINS[G.stage];
+  if(s&&P.skins.indexOf(s.id)<0){P.skins.push(s.id);unlocked=s;}
+ }
+ setTimeout(function(){
+  cancelAnimationFrame(raf);
+  $("battle").classList.remove("show"); $("result").classList.remove("hidden");
+  $("rTitle").textContent=win?"第 "+G.stage+" 关通关！":"倒在了第 "+G.stage+" 关";
+  $("rText").textContent=(win?"本局赚到 ":"本局赚到的 ")+gold+" 金币"+(win?"":"和经验都保留")
+    +(lvUp?" · 升级到 Lv."+P.level+"！":"")+" · 当前金币 "+P.gold;
+  var rs=$("rSkin");
+  if(unlocked){rs.textContent="解锁新皮肤："+unlocked.name+"（回大厅换上）";rs.classList.remove("hidden");}
+  else rs.classList.add("hidden");
+  $("rNext").textContent=win?(G.stage>=7?"再打一遍第 7 关":"下一关"):"再试一次";
+  $("rNext").onclick=function(){if(win&&G.stage<7)P.stage=G.stage+1;startBattle();};
+  renderLobby();
+ },900);
+}
+function update(dt){
+ if(!G||G.over)return;
+ G.time+=dt;
+ ["cdAtk","cd1","cd2","cdDodge","buff","freeze","rage","boost","invuln","shake"].forEach(function(k){G[k]=Math.max(0,G[k]-dt);});
+ var st=stats();
+ G.x=Math.max(36,Math.min(W-36,G.x+moveDir*st.speed*(G.boost>0?1.45:1)*dt));
+ if(!G.enemies.length){
+  G.between-=dt;
+  if(G.between<=0){
+   if(G.wave>=4)return;
+   if(G.wave>0&&G.wave<3){var heal=G.maxHp*.12;G.hp=Math.min(G.maxHp,G.hp+heal);
+     banner("第 "+G.wave+" 波肃清",G.wave===3?"Boss 即将登场！":"回复 "+Math.round(heal)+" 生命");}
+   spawnWave(); G.between=1.6;
+  }
+ }
+ var frozen=G.freeze>0;
+ G.enemies.forEach(function(e){
+  if(e.dead)return;
+  var range=e.kind==="boss"?150:e.kind==="ranged"?185:62;
+  if(!frozen){
+   if(e.y<HERO_Y-range)e.y+=e.sp*dt;
+   else if(e.kind!=="ranged"&&Math.abs(e.x-G.x)>26)e.x+=Math.sign(G.x-e.x)*e.sp*.7*dt;
+   e.atkCd-=dt;
+   if(e.atkCd<=0&&e.y>0){
+    e.atkCd=e.kind==="boss"?1.7:1.5+Math.random()*.7;
+    if(e.kind==="ranged"||e.kind==="boss")G.eprojs.push({x:e.x,y:e.y+e.r,dmg:e.atk,sp:215});
+    else if(Math.hypot(e.x-G.x,e.y-HERO_Y)<95)hurtHero(e.atk);
+   }
+   if(e.kind==="boss"){
+    e.summonCd-=dt;
+    if(e.summonCd<=0){e.summonCd=11;banner("Boss 召唤小兵！","");
+     [-110,110].forEach(function(dx){
+      G.enemies.push({kind:"minion",x:Math.max(40,Math.min(W-40,e.x+dx)),y:e.y+30,
+       hp:110*(1+(G.stage-1)*.5),maxHp:110*(1+(G.stage-1)*.5),atk:10,sp:36,r:17,
+       gold:14,xp:12,color:"#94a3b8",name:"小兵",atkCd:1.2,summonCd:99});
+     });}
+    G.teleCd-=dt;
+    if(G.teleCd<=0&&!G.tele){G.tele={x:G.x,r:74,t:1.15};G.teleCd=6.5;}
+    if(e.hp<e.maxHp*.3&&!e.enraged){e.enraged=true;e.atk*=1.35;banner("Boss 狂暴了！","小心它的范围技能");}
+   }
+  }
+ });
+ if(G.tele){
+  G.tele.t-=dt;
+  if(G.tele.t<=0){
+   if(Math.abs(G.x-G.tele.x)<G.tele.r)hurtHero(46+G.stage*9);
+   else float(G.x,HERO_Y-60,"躲开了！","#4ade80",17);
+   G.shake=.35; G.tele=null;
+  }
+ }
+ G.projs=G.projs.filter(function(p){
+  if(!p.target||p.target.dead||p.target.hp<=0)return false;
+  var dx=p.target.x-p.x,dy=p.target.y-p.y,d=Math.hypot(dx,dy);
+  if(d<26){damage(p.target,stats().atk*p.mul,p.skill);return false;}
+  p.x+=dx/d*p.sp*dt; p.y+=dy/d*p.sp*dt; return true;
+ });
+ G.eprojs=G.eprojs.filter(function(p){
+  p.y+=p.sp*dt;
+  if(Math.abs(p.y-HERO_Y)<24&&Math.abs(p.x-G.x)<30){hurtHero(p.dmg);return false;}
+  return p.y<H+20;
+ });
+ G.enemies=G.enemies.filter(function(e){return !e.dead;});
+ G.floats=G.floats.filter(function(f){f.y-=42*dt;f.life-=dt*.9;return f.life>0;});
+ $("bGold").textContent="金币 "+(P.gold+G.gold);
+ updateBtns();
+}
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);
+ ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function draw(){
+ var s=skin(),h=hero();
+ ctx.save();
+ if(G&&G.shake>0)ctx.translate((Math.random()-.5)*8,(Math.random()-.5)*8);
+ var g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,s.top); g.addColorStop(.55,s.bottom); g.addColorStop(.56,s.ground); g.addColorStop(1,s.ground);
+ ctx.fillStyle=g; ctx.fillRect(-10,-10,W+20,H+20);
+ ctx.fillStyle="rgba(255,255,255,.20)";
+ ctx.beginPath();ctx.moveTo(0,300);
+ [[60,190],[120,265],[185,165],[250,255],[315,180],[400,275]].forEach(function(p){ctx.lineTo(p[0],p[1]);});
+ ctx.lineTo(400,300);ctx.closePath();ctx.fill();
+ ctx.fillStyle="rgba(255,255,255,.85)";
+ [[185,165],[315,180],[60,190]].forEach(function(p){
+  ctx.beginPath();ctx.moveTo(p[0]-17,p[1]+26);ctx.lineTo(p[0],p[1]);ctx.lineTo(p[0]+17,p[1]+26);
+  ctx.lineTo(p[0]+6,p[1]+18);ctx.lineTo(p[0],p[1]+25);ctx.lineTo(p[0]-7,p[1]+17);ctx.closePath();ctx.fill();
+ });
+ ctx.fillStyle=s.lane; ctx.beginPath();
+ ctx.moveTo(150,300);ctx.lineTo(250,300);ctx.lineTo(345,H);ctx.lineTo(55,H);ctx.closePath();ctx.fill();
+ ctx.strokeStyle=s.accent;ctx.globalAlpha=.5;ctx.lineWidth=2;ctx.setLineDash([10,12]);
+ ctx.beginPath();ctx.moveTo(200,305);ctx.lineTo(200,H);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
+ ctx.save();ctx.translate(8,H-88);
+ ctx.fillStyle="#f8fafc";roundRect(0,14,86,44,9);ctx.fill();
+ ctx.fillStyle=s.accent;roundRect(0,40,86,9,4);ctx.fill();
+ ctx.fillStyle="#1e3a4c";roundRect(9,22,24,15,3);ctx.fill();roundRect(42,22,20,15,3);ctx.fill();
+ ctx.fillStyle="#334155";[20,66].forEach(function(x){ctx.beginPath();ctx.arc(x,60,9,0,7);ctx.fill();});
+ ctx.fillStyle="#e2e8f0";[20,66].forEach(function(x){ctx.beginPath();ctx.arc(x,60,4,0,7);ctx.fill();});
+ ctx.fillStyle="rgba(15,23,42,.75)";ctx.font="bold 11px sans-serif";ctx.fillText("LVG 房车",16,12);
+ ctx.restore();
+ if(!G){ctx.restore();return;}
+ if(G.tele){
+  ctx.fillStyle="rgba(239,68,68,.28)";ctx.beginPath();ctx.arc(G.tele.x,HERO_Y,G.tele.r,0,7);ctx.fill();
+  ctx.strokeStyle="#ef4444";ctx.lineWidth=3;ctx.beginPath();ctx.arc(G.tele.x,HERO_Y,G.tele.r,0,7);ctx.stroke();
+  ctx.fillStyle="rgba(239,68,68,.55)";ctx.beginPath();
+  ctx.arc(G.tele.x,HERO_Y,G.tele.r*Math.max(0,1-G.tele.t/1.15),0,7);ctx.fill();
+ }
+ G.enemies.forEach(function(e){
+  ctx.save();ctx.translate(e.x,e.y);
+  ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(0,e.r*.95,e.r*.9,e.r*.3,0,0,7);ctx.fill();
+  ctx.fillStyle=e.color;ctx.beginPath();ctx.arc(0,0,e.r,0,7);ctx.fill();
+  ctx.fillStyle="rgba(0,0,0,.28)";ctx.beginPath();ctx.arc(0,e.r*.35,e.r*.72,0,Math.PI);ctx.fill();
+  ctx.fillStyle="#fff";
+  ctx.beginPath();ctx.arc(-e.r*.35,-e.r*.15,e.r*.14,0,7);ctx.arc(e.r*.35,-e.r*.15,e.r*.14,0,7);ctx.fill();
+  ctx.fillStyle="#111827";
+  ctx.beginPath();ctx.arc(-e.r*.35,-e.r*.12,e.r*.07,0,7);ctx.arc(e.r*.35,-e.r*.12,e.r*.07,0,7);ctx.fill();
+  if(e.kind==="boss"){
+   ctx.fillStyle="#fbbf24";ctx.beginPath();
+   ctx.moveTo(-16,-e.r+4);ctx.lineTo(-16,-e.r-14);ctx.lineTo(-6,-e.r-4);ctx.lineTo(0,-e.r-18);
+   ctx.lineTo(7,-e.r-4);ctx.lineTo(16,-e.r-14);ctx.lineTo(16,-e.r+4);ctx.closePath();ctx.fill();
+  }
+  if(e.kind==="jungle"){ctx.fillStyle="#dbeafe";ctx.font="900 13px sans-serif";ctx.textAlign="center";ctx.fillText("蓝",0,5);}
+  if(G.freeze>0){ctx.strokeStyle="#bae6fd";ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,e.r+4,0,7);ctx.stroke();}
+  ctx.restore();
+  var bw=e.kind==="boss"?110:52;
+  ctx.fillStyle="rgba(0,0,0,.5)";ctx.fillRect(e.x-bw/2,e.y-e.r-16,bw,7);
+  ctx.fillStyle=e.kind==="boss"?"#ef4444":"#f87171";
+  ctx.fillRect(e.x-bw/2,e.y-e.r-16,bw*Math.max(0,e.hp/e.maxHp),7);
+  if(e.kind==="boss"){ctx.fillStyle="#fff";ctx.font="bold 13px sans-serif";ctx.textAlign="center";
+   ctx.fillText(e.name,e.x,e.y-e.r-24);}
+ });
+ G.projs.forEach(function(p){ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,7);ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.85)";ctx.beginPath();ctx.arc(p.x,p.y,p.size*.45,0,7);ctx.fill();});
+ G.eprojs.forEach(function(p){ctx.fillStyle="#f97316";ctx.beginPath();ctx.arc(p.x,p.y,7,0,7);ctx.fill();});
+ ctx.save();ctx.translate(G.x,HERO_Y);
+ ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(0,30,26,8,0,0,7);ctx.fill();
+ if(G.invuln>0){ctx.strokeStyle="rgba(125,211,252,.9)";ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,34,0,7);ctx.stroke();}
+ ctx.fillStyle=h.dark;roundRect(-15,-6,30,36,11);ctx.fill();
+ ctx.fillStyle=h.color;ctx.beginPath();ctx.arc(0,-20,16,0,7);ctx.fill();
+ ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(-6,-23,3.4,0,7);ctx.arc(6,-23,3.4,0,7);ctx.fill();
+ ctx.fillStyle="#111827";ctx.beginPath();ctx.arc(-6,-22,1.8,0,7);ctx.arc(6,-22,1.8,0,7);ctx.fill();
+ ctx.strokeStyle=h.color;ctx.lineWidth=5;ctx.lineCap="round";
+ ctx.beginPath();
+ if(P.hero==="marksman"){ctx.arc(24,-8,17,-1.2,1.2);ctx.stroke();
+  ctx.strokeStyle="#e5e7eb";ctx.lineWidth=2;ctx.beginPath();
+  ctx.moveTo(24+17*Math.cos(-1.2),-8+17*Math.sin(-1.2));ctx.lineTo(24+17*Math.cos(1.2),-8+17*Math.sin(1.2));ctx.stroke();}
+ else if(P.hero==="mage"){ctx.moveTo(18,16);ctx.lineTo(28,-30);ctx.stroke();
+  ctx.fillStyle="#e9d5ff";ctx.beginPath();ctx.arc(29,-34,8,0,7);ctx.fill();}
+ else{ctx.moveTo(16,4);ctx.lineTo(34,-20);ctx.stroke();
+  ctx.strokeStyle="#fda4af";ctx.beginPath();ctx.moveTo(-16,4);ctx.lineTo(-32,-14);ctx.stroke();}
+ ctx.fillStyle="#fff";ctx.font="900 12px sans-serif";ctx.textAlign="center";ctx.fillText(h.role,0,16);
+ ctx.restore();
+ ctx.fillStyle="rgba(0,0,0,.55)";roundRect(70,H-26,260,17,8);ctx.fill();
+ ctx.fillStyle=G.hp/G.maxHp>.3?"#4ade80":"#ef4444";
+ roundRect(72,H-24,256*Math.max(0,G.hp/G.maxHp),13,6);ctx.fill();
+ ctx.fillStyle="#fff";ctx.font="bold 11.5px sans-serif";ctx.textAlign="center";
+ ctx.fillText(Math.ceil(G.hp)+" / "+G.maxHp,200,H-13.5);
+ if(G.buff>0){ctx.fillStyle="#7dd3fc";ctx.font="bold 13px sans-serif";ctx.textAlign="right";
+  ctx.fillText("蓝BUFF "+G.buff.toFixed(0)+"s",W-12,24);}
+ G.floats.forEach(function(f){ctx.globalAlpha=Math.max(0,f.life);ctx.fillStyle=f.color;
+  ctx.font="900 "+f.size+"px sans-serif";ctx.textAlign="center";
+  ctx.strokeStyle="rgba(0,0,0,.45)";ctx.lineWidth=3;ctx.strokeText(f.text,f.x,f.y);ctx.fillText(f.text,f.x,f.y);});
+ ctx.globalAlpha=1;
+ ctx.restore();
+}
+function loop(t){
+ var dt=Math.min(.05,(t-lastT)/1000); lastT=t;
+ update(dt); draw();
+ if(G&&!G.over)raf=requestAnimationFrame(loop);
+ else if(G)draw();
+}
+function updateBtns(){
+ if(!G)return; var h=hero();
+ function set(id,label,sub,cd){
+  var b=$(id); b.innerHTML=label+"<small>"+(cd>0?cd.toFixed(1)+" 秒":sub)+"</small>"; b.disabled=cd>0;
+ }
+ set("btnS1",h.s1.short,h.s1.desc,G.cd1);
+ set("btnS2",h.s2.short,h.s2.desc,G.cd2);
+ set("btnDodge","闪避","躲红圈",G.cdDodge);
+ var u=$("btnUlt");
+ u.innerHTML="大招 · "+h.ult.name+"<small>"+(G.ult>=100?"能量满了，放！":"能量 "+Math.floor(G.ult)+"%")+"</small>";
+ u.disabled=G.ult<100; u.classList.toggle("ready",G.ult>=100);
+}
+$("btnAtk").onclick=useAtk; $("btnS1").onclick=useS1; $("btnS2").onclick=useS2;
+$("btnUlt").onclick=useUlt; $("btnDodge").onclick=useDodge;
+$("startBtn").onclick=startBattle;
+$("btnQuit").onclick=function(){
+ if(G&&!G.over){P.gold+=G.gold;P.xp+=G.xp;G.over=true;}
+ cancelAnimationFrame(raf);
+ $("battle").classList.remove("show");$("lobby").classList.remove("hidden");renderLobby();
+};
+$("rLobby").onclick=function(){$("result").classList.add("hidden");$("lobby").classList.remove("hidden");renderLobby();};
+function bindMove(id,dir){
+ var b=$(id);
+ function on(e){e.preventDefault();moveDir=dir;}
+ function off(){if(moveDir===dir)moveDir=0;}
+ b.addEventListener("pointerdown",on);b.addEventListener("pointerup",off);
+ b.addEventListener("pointerleave",off);b.addEventListener("pointercancel",off);
+}
+bindMove("mvL",-1);bindMove("mvR",1);
+var dragX=null;
+cv.addEventListener("pointerdown",function(e){dragX=e.clientX;});
+cv.addEventListener("pointermove",function(e){
+ if(dragX===null||!G)return;
+ var rect=cv.getBoundingClientRect(),scale=W/rect.width;
+ G.x=Math.max(36,Math.min(W-36,G.x+(e.clientX-dragX)*scale)); dragX=e.clientX;
+});
+["pointerup","pointercancel","pointerleave"].forEach(function(ev){
+ cv.addEventListener(ev,function(){dragX=null;});
+});
+document.addEventListener("keydown",function(e){
+ if(!G||G.over)return;
+ if(e.key==="ArrowLeft")moveDir=-1; else if(e.key==="ArrowRight")moveDir=1;
+ else if(e.key===" "){e.preventDefault();useAtk();}
+ else if(e.key==="1")useS1(); else if(e.key==="2")useS2();
+ else if(e.key==="3")useUlt(); else if(e.key==="Shift")useDodge();
+});
+document.addEventListener("keyup",function(e){
+ if((e.key==="ArrowLeft"&&moveDir===-1)||(e.key==="ArrowRight"&&moveDir===1))moveDir=0;
+});
+
+function showTab(game){
+ var g=$("guideSec"),s=$("gameSec");
+ if(g)g.classList.toggle("hide",game);
+ if(s)s.classList.toggle("show",game);
+ var tg=$("tabGuide"),tm=$("tabGame");
+ if(tg)tg.classList.toggle("on",!game);
+ if(tm)tm.classList.toggle("on",game);
+ if(game){renderLobby();if(!G)draw();}
+ window.scrollTo(0,0);
+}
+if($("tabGuide"))$("tabGuide").onclick=function(){showTab(false);};
+if($("tabGame"))$("tabGame").onclick=function(){showTab(true);};
+if($("toGame"))$("toGame").onclick=function(){showTab(true);};
+if($("dlBtn"))$("dlBtn").onclick=function(){
+ var clone=document.documentElement.cloneNode(true);
+ Array.prototype.forEach.call(clone.querySelectorAll(".no-export"),function(el){el.remove();});
+ var gs=clone.querySelector("#gameSec"); if(gs)gs.classList.add("show");
+ var lb=clone.querySelector("#lobby"); if(lb)lb.classList.remove("hidden");
+ var bt=clone.querySelector("#battle"); if(bt)bt.classList.remove("show");
+ var rs=clone.querySelector("#result"); if(rs)rs.classList.add("hidden");
+ var title=clone.querySelector("title"); if(title)title.textContent="峡谷小冒险";
+ var html="<!DOCTYPE html>\n"+clone.outerHTML;
+ var blob=new Blob([html],{type:"text/html;charset=utf-8"});
+ var a=document.createElement("a");
+ a.href=URL.createObjectURL(blob); a.download="index.html";
+ document.body.appendChild(a); a.click();
+ setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},800);
+};
+renderLobby();
+draw();
+</script>
+</body>
+</html>
