@@ -6,7 +6,8 @@
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
 <title>德州扑克九人桌</title>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<!-- PeerJS is only an optional fallback now; defer so a slow CDN never blocks the page -->
+<script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; }
@@ -52,6 +53,13 @@
     background: rgba(216,178,92,.12); border: 1px solid rgba(216,178,92,.55); border-radius: 12px;
   }
   .join-label { margin-top: 20px; }
+  .join-status {
+    margin-top: 14px; padding: 11px 13px; border-radius: 12px; font-size: 13.5px; line-height: 1.65;
+    color: #f0e3bc; background: rgba(0,0,0,.35); border: 1px solid rgba(216,178,92,.45);
+  }
+  .join-status.bad { color: #ffd9d2; border-color: rgba(255,140,120,.55); }
+  #btnRetryJoin { width: 100%; margin-top: 10px; padding: 12px; }
+  .btn-ghost:disabled, .btn-gold:disabled { opacity: .55; }
   .lobby-note { width: min(420px,100%); margin-top: 16px; font-size: 13px; line-height: 1.75; color: #a9c2ae; }
   .lobby-note b { color: #e8c877; font-weight: 600; }
   .blind-table { width: min(420px,100%); margin-top: 14px; border-collapse: collapse; font-size: 13px; color: #d7e4d8; }
@@ -417,7 +425,9 @@
       <input id="codeInput" maxlength="6" placeholder="房间号" autocomplete="off" />
       <button class="btn-ghost" id="btnJoin">加入房间</button>
     </div>
-    <label class="join-label">好友开好桌后，把房间号告诉你，输入即可加入，不用注册登录。</label>
+    <div id="joinStatus" class="join-status hidden" role="status"></div>
+    <button class="btn-ghost hidden" id="btnRetryJoin">重新连接</button>
+    <label class="join-label">好友开好桌后，把房间号告诉你，输入即可加入，不用注册登录。连不上时确认房主页面还开着、双方都是最新版，再点重新连接。</label>
   </div>
 
   <div class="lobby-note">
@@ -860,7 +870,16 @@ var role = null;            /* 'host' | 'guest' */
 var mySeat = -1;
 var myName = "";
 var roomCode = "";
-var peer = null, hostConn = null, guestConns = {};   /* host: peerId -> conn */
+var peer = null, hostConn = null, guestConns = {};   /* host: guestId -> {conn, seat} */
+/* Relay networking (MQTT over WebSocket via public brokers). WebRTC direct
+   connections (PeerJS) often fail NAT traversal on mobile carrier networks,
+   which is why friends could not join; a relay both sides dial out to works
+   on any network. PeerJS stays as an optional parallel fallback. */
+var net = null;              /* active relay session (host or guest) */
+var myGuestId = "";          /* stable per page load, so retries never take two seats */
+var joinedVia = "";          /* guest: 'mqtt' | 'peer' */
+var guestLastSeen = {};      /* host: guestId -> timestamp of last message */
+var joinState = null;        /* guest join attempt state */
 var S = null;               /* authoritative state (host) */
 var V = null;               /* latest view state for rendering (both roles) */
 var handToken = 0;
@@ -1314,8 +1333,8 @@ function sendChat(seatIdx, text) {
     Object.keys(guestConns).forEach(function (pid) {
       try { guestConns[pid].conn.send({ type: "chat", seat: seatIdx, text: text }); } catch (e) {}
     });
-  } else if (hostConn) {
-    try { hostConn.send({ type: "chat", text: text }); } catch (e) {}
+  } else {
+    guestSend({ type: "chat", text: text });
   }
 }
 function showBubble(seatIdx, text, cls) {
@@ -1324,17 +1343,25 @@ function showBubble(seatIdx, text, cls) {
   setTimeout(render, 2700);
 }
 
-/* Host: guest join / leave */
-function handleJoin(conn, name) {
-  var existing = guestConns[conn.peer];
-  if (existing) { conn.send({ type: "state", view: buildView(existing.seat) }); return; }
+/* Host: guest join / leave. A guest is keyed by a stable guestId, whichever
+   transport (relay or PeerJS) they arrived on, so retries and transport
+   switches never take two seats. */
+function handleJoin(conn, name, gid) {
+  gid = gid || conn.peer;
+  var existing = guestConns[gid];
+  if (existing) {
+    existing.conn = conn;
+    guestLastSeen[gid] = Date.now();
+    try { conn.send({ type: "welcome", seat: existing.seat, view: buildView(existing.seat) }); } catch (e) {}
+    return;
+  }
   var seatIdx = -1;
   for (var i = 1; i < 9; i++) if (S.seats[i].isAI && !S.seats[i].eliminated) { seatIdx = i; break; }
   if (seatIdx < 0) for (var j = 1; j < 9; j++) if (S.seats[j].isAI) { seatIdx = j; break; }
-  if (seatIdx < 0) { conn.send({ type: "full" }); return; }
+  if (seatIdx < 0) { try { conn.send({ type: "full" }); } catch (e) {} return; }
   var s = S.seats[seatIdx];
   var wasTurn = S.turn === seatIdx;
-  s.isAI = false; s.peerId = conn.peer; s.name = name;
+  s.isAI = false; s.peerId = gid; s.name = name;
   s.rebuyUsed = false;   /* a newly seated player has their own one revive */
   s.hue = Math.floor(Math.random() * 360);
   if (s.eliminated || s.stack <= 0) { s.stack = START_STACK; s.eliminated = false; }
@@ -1346,11 +1373,12 @@ function handleJoin(conn, name) {
       if (p) { x.name = p[0]; x.hue = p[1]; used.push(p[0]); }
     }
   });
-  guestConns[conn.peer] = { conn: conn, seat: seatIdx };
-  conn.send({ type: "welcome", seat: seatIdx, view: buildView(seatIdx) });
+  guestConns[gid] = { conn: conn, seat: seatIdx, gid: gid };
+  guestLastSeen[gid] = Date.now();
+  try { conn.send({ type: "welcome", seat: seatIdx, view: buildView(seatIdx) }); } catch (e) {}
   toast(name + " 加入了牌桌");
   Object.keys(guestConns).forEach(function (pid) {
-    if (pid !== conn.peer) try { guestConns[pid].conn.send({ type: "notice", text: name + " 加入了牌桌" }); } catch (e) {}
+    if (pid !== gid) try { guestConns[pid].conn.send({ type: "notice", text: name + " 加入了牌桌" }); } catch (e) {}
   });
   if (wasTurn) { /* cancel AI move, give the human their turn */
     clearTimeout(aiTimer);
@@ -1365,10 +1393,11 @@ function handleJoin(conn, name) {
   }
   broadcast();
 }
-function handleLeave(peerId) {
-  var entry = guestConns[peerId];
+function handleLeave(gid) {
+  var entry = guestConns[gid];
   if (!entry || !S) return;
-  delete guestConns[peerId];
+  delete guestConns[gid];
+  delete guestLastSeen[gid];
   var s = S.seats[entry.seat];
   var oldName = s.name;
   var used = S.seats.map(function (x) { return x.name; });
@@ -1387,37 +1416,524 @@ function handleLeave(peerId) {
   }
   broadcast();
 }
+
+/* ================= Relay networking: MQTT over WebSocket =================
+   Both sides dial out to public MQTT brokers and meet there, so no NAT
+   traversal is needed (the old PeerJS-only path timed out on mobile
+   networks). Host and guest connect to ALL brokers at once and every
+   message is published to all of them, deduped by message id on receipt:
+   any single broker being reachable from both phones is enough, and a
+   broker dropping mid-game is invisible. Topics are scoped by room code;
+   each guest's state (with their hole cards) goes only to their own topic.
+   The MQTT client below is a minimal in-page implementation, so the game
+   stays a single self-contained index.html with no CDN dependency. */
+var MQTT_BROKERS = [
+  "wss://broker-cn.emqx.io:8084/mqtt",
+  "wss://broker.emqx.io:8084/mqtt",
+  "wss://broker.hivemq.com:8884/mqtt",
+  "wss://test.mosquitto.org:8081/mqtt",
+  "wss://mqtt.eclipseprojects.io:443/mqtt"
+];
+function randomId() {
+  var chars = "abcdefghijklmnopqrstuvwxyz0123456789", out = "";
+  for (var i = 0; i < 12; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
+}
+function utf8Bytes(str) {
+  if (window.TextEncoder) return new TextEncoder().encode(str);
+  var s = unescape(encodeURIComponent(str)), b = new Uint8Array(s.length);
+  for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+  return b;
+}
+function utf8String(bytes) {
+  if (window.TextDecoder) return new TextDecoder().decode(bytes);
+  var s = "";
+  for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  try { return decodeURIComponent(escape(s)); } catch (e) { return s; }
+}
+/* Minimal MQTT 3.1.1 client over WebSocket: CONNECT (optional last will),
+   SUBSCRIBE, QoS0 PUBLISH, PINGREQ, auto-reconnect with backoff. */
+function mqttClient(url, opts) {
+  var c = { url: url, ws: null, connected: false, closed: false, attempt: 0,
+            pktId: 1, buf: new Uint8Array(0), timers: [], pingTimer: null,
+            connectTimer: null, reconnectPending: false, lastRx: Date.now() };
+  function later(fn, ms) { var t = setTimeout(fn, ms); c.timers.push(t); return t; }
+  function concat(parts) {
+    var n = 0; parts.forEach(function (p) { n += p.length; });
+    var out = new Uint8Array(n), o = 0;
+    parts.forEach(function (p) { out.set(p, o); o += p.length; });
+    return out;
+  }
+  function packet(type, body) {
+    var len = body.length, head = [type];
+    do { var b = len % 128; len = Math.floor(len / 128); if (len > 0) b |= 0x80; head.push(b); } while (len > 0);
+    return concat([new Uint8Array(head), body]);
+  }
+  function strBytes(s) {
+    var b = utf8Bytes(s), out = new Uint8Array(2 + b.length);
+    out[0] = b.length >> 8; out[1] = b.length & 255; out.set(b, 2);
+    return out;
+  }
+  function sendRaw(bytes) {
+    if (c.ws && c.ws.readyState === 1) { try { c.ws.send(bytes); return true; } catch (e) {} }
+    return false;
+  }
+  c.publish = function (topic, payload) {
+    if (!c.connected) return false;
+    return sendRaw(packet(0x30, concat([strBytes(topic), utf8Bytes(payload)])));
+  };
+  c.close = function () {
+    c.closed = true;
+    c.timers.forEach(clearTimeout);
+    clearInterval(c.pingTimer);
+    var was = c.connected; c.connected = false;
+    if (c.ws) {
+      var ws = c.ws; c.ws = null;
+      ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
+      try { if (was) ws.send(new Uint8Array([0xE0, 0])); } catch (e) {}  /* DISCONNECT: suppresses the will */
+      try { ws.close(); } catch (e) {}
+    }
+    if (was) opts.onStatus();
+  };
+  function scheduleReconnect() {
+    if (c.closed || c.reconnectPending) return;
+    c.reconnectPending = true;
+    var delay = Math.min(15000, 1500 * Math.pow(2, Math.min(c.attempt, 4))) + Math.random() * 1200;
+    c.attempt++;
+    later(function () { c.reconnectPending = false; connect(); }, delay);
+  }
+  function fail() {
+    var was = c.connected; c.connected = false;
+    clearInterval(c.pingTimer);
+    clearTimeout(c.connectTimer);
+    if (c.ws) {
+      var ws = c.ws; c.ws = null;
+      ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
+      try { ws.close(); } catch (e) {}
+    }
+    if (was) opts.onStatus();
+    scheduleReconnect();
+  }
+  function onPacket(type, flags, body) {
+    c.lastRx = Date.now();
+    if (type === 2) {                       /* CONNACK */
+      if (body.length >= 2 && body[1] === 0) {
+        c.connected = true; c.attempt = 0;
+        clearTimeout(c.connectTimer);
+        c.pktId = (c.pktId % 65535) + 1;
+        var parts = [new Uint8Array([c.pktId >> 8, c.pktId & 255])];
+        opts.topics.forEach(function (t) { parts.push(strBytes(t)); parts.push(new Uint8Array([0])); });
+        sendRaw(packet(0x82, concat(parts)));   /* SUBSCRIBE */
+        clearInterval(c.pingTimer);
+        c.pingTimer = setInterval(function () {
+          if (Date.now() - c.lastRx > 75000) { fail(); return; }
+          sendRaw(new Uint8Array([0xC0, 0]));   /* PINGREQ */
+        }, 25000);
+        opts.onStatus();
+        if (opts.onConnect) opts.onConnect();
+      } else fail();
+    } else if (type === 3) {                /* PUBLISH */
+      if (body.length < 2) return;
+      var tlen = (body[0] << 8) | body[1];
+      if (body.length < 2 + tlen) return;
+      var topic = utf8String(body.subarray(2, 2 + tlen));
+      var off = 2 + tlen, qos = (flags >> 1) & 3;
+      if (qos > 0) {
+        if (body.length < off + 2) return;
+        var pid = (body[off] << 8) | body[off + 1]; off += 2;
+        sendRaw(packet(0x40, new Uint8Array([pid >> 8, pid & 255])));   /* PUBACK */
+      }
+      opts.onMessage(topic, utf8String(body.subarray(off)));
+    }
+  }
+  function onData(data) {
+    var chunk = new Uint8Array(data);
+    var merged = new Uint8Array(c.buf.length + chunk.length);
+    merged.set(c.buf, 0); merged.set(chunk, c.buf.length);
+    c.buf = merged;
+    for (;;) {
+      if (c.buf.length < 2) return;
+      var len = 0, mult = 1, idx = 1, digit;
+      do {
+        if (idx >= c.buf.length) return;
+        digit = c.buf[idx++];
+        len += (digit & 127) * mult; mult *= 128;
+        if (mult > 128 * 128 * 128) { c.buf = new Uint8Array(0); return; }
+      } while (digit & 128);
+      if (c.buf.length < idx + len) return;
+      var type = c.buf[0] >> 4, flags = c.buf[0] & 15;
+      var body = c.buf.subarray(idx, idx + len);
+      c.buf = c.buf.slice(idx + len);
+      onPacket(type, flags, body);
+    }
+  }
+  function connect() {
+    if (c.closed) return;
+    var ws;
+    try { ws = new WebSocket(url, ["mqtt"]); } catch (e) { scheduleReconnect(); return; }
+    c.ws = ws;
+    ws.binaryType = "arraybuffer";
+    c.connectTimer = later(function () { if (!c.connected && c.ws === ws) fail(); }, 10000);
+    ws.onopen = function () {
+      if (c.ws !== ws) return;
+      var flags = 0x02;                                  /* clean session */
+      if (opts.willTopic) flags |= 0x04;                 /* last will, QoS0 */
+      var parts = [strBytes("MQTT"), new Uint8Array([4, flags, 0, 30]), strBytes(opts.clientId)];
+      if (opts.willTopic) { parts.push(strBytes(opts.willTopic)); parts.push(strBytes(opts.willPayload)); }
+      sendRaw(packet(0x10, concat(parts)));              /* CONNECT */
+    };
+    ws.onmessage = function (ev) { if (c.ws === ws) onData(ev.data); };
+    ws.onerror = function () { /* onclose follows */ };
+    ws.onclose = function () { if (c.ws === ws && !c.closed) fail(); };
+  }
+  connect();
+  return c;
+}
+function netStart(code, isHost, myId, willObj) {
+  if (net) netClose();
+  var prefix = "dzpk9/v2/" + code + "/";
+  var topics = isHost ? [prefix + "h"] : [prefix + "g/" + myId, prefix + "all"];
+  net = { code: code, isHost: isHost, myId: myId, prefix: prefix, clients: [],
+          connectedCount: 0, seen: {}, seenQueue: [], midSeq: 0, heartbeat: null };
+  var session = net;
+  MQTT_BROKERS.forEach(function (url, i) {
+    var client = mqttClient(url, {
+      clientId: "dzpk" + myId.slice(0, 8) + i,
+      topics: topics,
+      willTopic: willObj ? (isHost ? prefix + "all" : prefix + "h") : null,
+      willPayload: willObj ? JSON.stringify(willObj) : null,
+      onMessage: function (topic, payload) { if (net === session) netOnMessage(topic, payload); },
+      onStatus: function () {
+        if (net !== session) return;
+        session.connectedCount = session.clients.filter(function (x) { return x.connected; }).length;
+        onNetStatus();
+      },
+      onConnect: function () {
+        if (net !== session) return;
+        if (session.isHost) netPublish(session.prefix + "all", { type: "hostAlive" });
+        else if (joinState && !joinState.joined) publishJoin();
+      }
+    });
+    session.clients.push(client);
+  });
+  return session;
+}
+function netClose() {
+  if (!net) return;
+  var s = net; net = null;
+  clearInterval(s.heartbeat);
+  s.clients.forEach(function (c) { c.close(); });
+}
+function netPublish(topic, obj) {
+  if (!net) return false;
+  obj._mid = net.myId + "-" + (++net.midSeq) + "-" + Math.floor(Math.random() * 1e9).toString(36);
+  obj._from = net.myId;
+  var str = JSON.stringify(obj), sent = 0;
+  net.clients.forEach(function (c) { if (c.publish(topic, str)) sent++; });
+  return sent > 0;
+}
+function netOnMessage(topic, payload) {
+  var msg;
+  try { msg = JSON.parse(payload); } catch (e) { return; }
+  if (!msg || typeof msg !== "object") return;
+  if (msg._mid) {                       /* same message arrives via every broker: act once */
+    if (net.seen[msg._mid]) return;
+    net.seen[msg._mid] = 1;
+    net.seenQueue.push(msg._mid);
+    if (net.seenQueue.length > 600) {
+      net.seenQueue.splice(0, 200).forEach(function (k) { delete net.seen[k]; });
+    }
+  }
+  if (net.isHost) hostOnGuestMessage(msg); else guestOnHostMessage(msg);
+}
+function onNetStatus() {
+  updateRoomChip();
+  if (joinState && !joinState.joined) refreshJoinStatus();
+}
+function updateRoomChip() {
+  if (!roomCode) return;
+  $("roomCode").textContent = (net && net.connectedCount > 0) || !role
+    ? roomCode : roomCode + " 连接中";
+}
+function mqttConnWrapper(gid) {
+  return { peer: gid, send: function (obj) {
+    if (net && net.isHost) netPublish(net.prefix + "g/" + gid, obj);
+  } };
+}
+function hostNetSetup(code) {
+  var hostId = randomId();
+  netStart(code, true, hostId, { type: "hostGone", _from: hostId, _mid: hostId + "-will" });
+  net.heartbeat = setInterval(function () {
+    if (!net || !net.isHost) return;
+    netPublish(net.prefix + "all", { type: "hostAlive" });
+    var now = Date.now();
+    Object.keys(guestConns).forEach(function (gid) {
+      if (guestLastSeen[gid] && now - guestLastSeen[gid] > 45000) handleLeave(gid);
+    });
+  }, 6000);
+  updateRoomChip();
+  setTimeout(function () {
+    if (role === "host" && net && net.connectedCount === 0)
+      toast("联机通道还没连上，先单机打着；通道连上后好友就能加入");
+  }, 15000);
+}
+function hostOnGuestMessage(msg) {
+  if (!S || !msg._from) return;
+  var gid = String(msg._from).slice(0, 32);
+  guestLastSeen[gid] = Date.now();
+  var entry = guestConns[gid];
+  if (entry && msg.type !== "leave") entry.conn = mqttConnWrapper(gid);   /* latest transport wins */
+  if (msg.type === "join") {
+    handleJoin(mqttConnWrapper(gid), String(msg.name || "玩家").slice(0, 8), gid);
+  } else if (msg.type === "action") {
+    if (entry) applyAction(entry.seat, msg.action, msg.amount);
+    else mqttConnWrapper(gid).send({ type: "needRejoin" });
+  } else if (msg.type === "nextHand") {
+    if (entry && S.phase === "showdown") startHand();
+  } else if (msg.type === "chat") {
+    if (entry) sendChat(entry.seat, String(msg.text || "").slice(0, 30));
+  } else if (msg.type === "ping") {
+    if (!entry) mqttConnWrapper(gid).send({ type: "needRejoin" });
+  } else if (msg.type === "sync") {
+    if (entry) entry.conn.send({ type: "state", view: buildView(entry.seat) });
+    else mqttConnWrapper(gid).send({ type: "needRejoin" });
+  } else if (msg.type === "leave") {
+    handleLeave(gid);
+  }
+}
+
+/* Guest side */
+function guestSend(obj) {
+  if (joinedVia === "mqtt" && net && net.connectedCount > 0) { netPublish(net.prefix + "h", obj); return; }
+  if (hostConn && hostConn.open) { try { hostConn.send(obj); return; } catch (e) {} }
+  if (net) { netPublish(net.prefix + "h", obj); return; }
+  if (hostConn) { try { hostConn.send(obj); } catch (e) {} }
+}
+function publishJoin() {
+  if (net && joinState) netPublish(net.prefix + "h", { type: "join", name: joinState.name });
+}
+function setJoinStatus(text, bad, showRetry) {
+  var el = $("joinStatus");
+  el.textContent = text || "";
+  el.classList.toggle("hidden", !text);
+  el.classList.toggle("bad", !!bad);
+  $("btnRetryJoin").classList.toggle("hidden", !showRetry);
+}
+function refreshJoinStatus() {
+  if (!joinState || joinState.joined || joinState.timedOut) return;
+  var secs = Math.max(0, Math.ceil((joinState.deadline - Date.now()) / 1000));
+  if (joinState.hostSeen) setJoinStatus("已找到房主，正在入座…", false, false);
+  else if (net && net.connectedCount > 0)
+    setJoinStatus("已连上中转通道（" + net.connectedCount + "/" + MQTT_BROKERS.length +
+      "），等待房主回应…（还等 " + secs + " 秒）", false, false);
+  else setJoinStatus("正在连接中转通道…（还等 " + secs + " 秒）", false, false);
+}
+function stopJoinRepeat() {
+  if (!joinState) return;
+  clearInterval(joinState.repeatTimer);
+  clearInterval(joinState.countTimer);
+  clearTimeout(joinState.timeoutTimer);
+}
+function onJoinTimeout() {
+  if (!joinState || joinState.joined) return;
+  joinState.timedOut = true;
+  clearInterval(joinState.countTimer);
+  $("btnJoin").disabled = false;
+  $("btnJoin").textContent = "加入房间";
+  var msg;
+  if (!net || net.connectedCount === 0)
+    msg = "连不上中转通道：检查网络，切换 WiFi / 手机流量后再点重新连接。后台仍在自动重试，连上会自动入座。";
+  else if (!joinState.hostSeen)
+    msg = "已连上中转通道，但房主没有回应：确认房间号 " + joinState.code +
+      " 无误、房主页面还开着、房主已更新到最新版。后台仍在自动重试，也可以点重新连接。";
+  else
+    msg = "房主在线但入座没完成，点重新连接试试。后台仍在自动重试。";
+  setJoinStatus(msg, true, true);
+  toast("连接超时，可点重新连接");
+}
+function startJoin(name, code) {
+  if (net) netClose();
+  if (peer) { try { peer.destroy(); } catch (e) {} peer = null; hostConn = null; }
+  if (joinState) {
+    stopJoinRepeat();
+    clearInterval(joinState.pingTimer);
+    clearTimeout(joinState.hostGoneTimer);
+    clearTimeout(joinState.hostGoneFinal);
+  }
+  joinedVia = "";
+  if (!myGuestId) myGuestId = randomId();   /* stable across retries: never two seats */
+  joinState = { name: name, code: code, joined: false, hostSeen: false, timedOut: false,
+                deadline: Date.now() + 30000, repeatTimer: null, countTimer: null,
+                timeoutTimer: null, pingTimer: null, hostGoneTimer: null, hostGoneFinal: null };
+  role = "guest"; roomCode = code; myName = name;
+  $("btnJoin").disabled = true;
+  $("btnJoin").textContent = "连接中…";
+  setJoinStatus("正在连接牌桌…", false, false);
+  netStart(code, false, myGuestId, null);
+  publishJoin();
+  joinState.repeatTimer = setInterval(function () {
+    if (joinState && !joinState.joined) publishJoin();   /* auto-retry until seated */
+  }, 3000);
+  joinState.countTimer = setInterval(refreshJoinStatus, 1000);
+  joinState.timeoutTimer = setTimeout(onJoinTimeout, 30000);
+  startPeerJoin(name, code);   /* optional direct fallback in parallel */
+  refreshJoinStatus();
+}
+function startPeerJoin(name, code) {
+  if (typeof Peer === "undefined") return;
+  var myPeer;
+  try { myPeer = new Peer(); } catch (e) { return; }
+  peer = myPeer;
+  myPeer.on("open", function () {
+    if (peer !== myPeer) return;
+    hostConn = myPeer.connect("dzpk9-" + code.toLowerCase(), { reliable: true });
+    hostConn.on("open", function () {
+      try { hostConn.send({ type: "join", name: name, gid: myGuestId }); } catch (e) {}
+    });
+    hostConn.on("data", function (msg) {
+      if (!msg) return;
+      if (msg.type === "welcome") guestOnWelcome(msg.seat, msg.view, "peer");
+      else if (msg.type === "state") {
+        if (joinedVia !== "peer") return;
+        V = msg.view; mySeat = V.yourSeat; viewReceivedAt = Date.now();
+        cancelHostGone(); render();
+      }
+      else if (msg.type === "chat") showBubble(msg.seat, msg.text, "chat");
+      else if (msg.type === "notice") toast(msg.text);
+      else if (msg.type === "full") guestOnHostMessage(msg);
+      else if (msg.type === "needRejoin" && joinedVia === "peer") {
+        try { hostConn.send({ type: "join", name: name, gid: myGuestId }); } catch (e) {}
+      }
+    });
+    hostConn.on("close", function () {
+      if (joinedVia === "peer" && joinState && joinState.joined) onHostGone(false);
+    });
+    hostConn.on("error", function () {});
+  });
+  myPeer.on("error", function () { /* relay is primary; direct failure is expected on some networks */ });
+}
+function guestOnWelcome(seat, view, via) {
+  if (joinedVia === "mqtt" && via === "peer") return;   /* relay already won */
+  var first = !joinState || !joinState.joined;
+  joinedVia = via;
+  if (joinState) joinState.joined = true;
+  stopJoinRepeat();
+  cancelHostGone();
+  mySeat = seat; V = view; viewReceivedAt = Date.now();
+  enterGame();
+  updateRoomChip();
+  render();
+  setJoinStatus("", false, false);
+  $("btnJoin").disabled = false;
+  $("btnJoin").textContent = "加入房间";
+  if (via === "mqtt" && peer) {   /* relay works: drop the direct connection */
+    try { peer.destroy(); } catch (e) {}
+    peer = null; hostConn = null;
+  }
+  startGuestPing();
+  if (first) toast("已加入牌桌，下一手开始参战");
+}
+function startGuestPing() {
+  if (!joinState || joinState.pingTimer) return;
+  joinState.pingTimer = setInterval(function () {
+    guestSend({ type: "ping" });
+    if (Date.now() - viewReceivedAt > 20000) guestSend({ type: "sync" });
+  }, 8000);
+}
+function onHostGone(explicit) {
+  if (!joinState || !joinState.joined) {
+    if (joinState) { joinState.hostSeen = false; refreshJoinStatus(); }
+    return;
+  }
+  if (explicit) {
+    toast("房主已离开，牌桌散了");
+    setTimeout(function () { location.reload(); }, 1500);
+    return;
+  }
+  /* A dropped broker fires the host's will even if the host is still there
+     on another broker, so give the host a grace period to reappear. */
+  if (joinState.hostGoneTimer) return;
+  publishJoin();
+  joinState.hostGoneTimer = setTimeout(function () { toast("房主连接中断，等待房主重连…"); }, 8000);
+  joinState.hostGoneFinal = setTimeout(function () {
+    toast("房主已离开，牌桌散了");
+    setTimeout(function () { location.reload(); }, 1500);
+  }, 30000);
+}
+function cancelHostGone() {
+  if (!joinState) return;
+  clearTimeout(joinState.hostGoneTimer);
+  clearTimeout(joinState.hostGoneFinal);
+  joinState.hostGoneTimer = null;
+  joinState.hostGoneFinal = null;
+}
+function guestOnHostMessage(msg) {
+  if (msg.type === "hostAlive") {
+    if (joinState) {
+      joinState.hostSeen = true;
+      if (!joinState.joined) refreshJoinStatus();
+    }
+    cancelHostGone();
+  } else if (msg.type === "hostGone") {
+    onHostGone(!!msg.explicit);
+  } else if (msg.type === "welcome") {
+    guestOnWelcome(msg.seat, msg.view, "mqtt");
+  } else if (msg.type === "state") {
+    if (joinedVia && joinedVia !== "mqtt") return;
+    V = msg.view; mySeat = V.yourSeat; viewReceivedAt = Date.now();
+    if (joinState) joinState.joined = true;
+    cancelHostGone();
+    render();
+  } else if (msg.type === "chat") {
+    showBubble(msg.seat, msg.text, "chat");
+  } else if (msg.type === "notice") {
+    toast(msg.text);
+  } else if (msg.type === "full") {
+    if (joinState && !joinState.joined) {
+      stopJoinRepeat();
+      $("btnJoin").disabled = false;
+      $("btnJoin").textContent = "加入房间";
+      setJoinStatus("这桌已经坐满 9 个人了。等有人离开后再点重新连接。", true, true);
+    } else toast("这桌已经坐满 9 个人了");
+  } else if (msg.type === "needRejoin") {
+    if (joinState && joinState.joined) publishJoin();
+  }
+}
+
+/* Optional PeerJS direct fallback for the host (older cached pages can
+   still join this way; new guests use the relay above). */
 function hostPeerSetup(code) {
-  if (typeof Peer === "undefined") { $("roomCode").textContent = code + "（单机）"; return; }
-  peer = new Peer("dzpk9-" + code.toLowerCase());
-  peer.on("open", function () { $("roomCode").textContent = code; });
+  if (typeof Peer === "undefined") return;
+  try { peer = new Peer("dzpk9-" + code.toLowerCase()); } catch (e) { return; }
   peer.on("connection", function (conn) {
     conn.on("data", function (msg) {
       if (!msg) return;
-      if (msg.type === "join") handleJoin(conn, String(msg.name || "玩家").slice(0, 8));
-      else if (msg.type === "action") {
-        var entry = guestConns[conn.peer];
-        if (entry) applyAction(entry.seat, msg.action, msg.amount);
-      } else if (msg.type === "nextHand") {
-        if (guestConns[conn.peer] && S.phase === "showdown") startHand();
-      } else if (msg.type === "chat") {
-        var e2 = guestConns[conn.peer];
-        if (e2) sendChat(e2.seat, String(msg.text || "").slice(0, 30));
+      if (msg.type === "join") {
+        var gid = String(msg.gid || conn.peer).slice(0, 32);
+        conn._gid = gid;
+        guestLastSeen[gid] = Date.now();
+        handleJoin(conn, String(msg.name || "玩家").slice(0, 8), gid);
+        return;
       }
+      var gid2 = conn._gid || conn.peer;
+      var entry = guestConns[gid2];
+      if (entry) { entry.conn = conn; guestLastSeen[gid2] = Date.now(); }
+      if (msg.type === "action") { if (entry) applyAction(entry.seat, msg.action, msg.amount); }
+      else if (msg.type === "nextHand") { if (entry && S.phase === "showdown") startHand(); }
+      else if (msg.type === "chat") { if (entry) sendChat(entry.seat, String(msg.text || "").slice(0, 30)); }
+      else if (msg.type === "ping") { if (!entry) try { conn.send({ type: "needRejoin" }); } catch (e) {} }
+      else if (msg.type === "sync") { if (entry) try { conn.send({ type: "state", view: buildView(entry.seat) }); } catch (e) {} }
+      else if (msg.type === "leave") { if (entry && entry.conn === conn) handleLeave(gid2); }
     });
-    conn.on("close", function () { handleLeave(conn.peer); });
-    conn.on("error", function () { handleLeave(conn.peer); });
-  });
-  peer.on("error", function (err) {
-    if (err && err.type === "unavailable-id") {
-      roomCode = makeCode();
-      toast("房间号换了一个：" + roomCode);
-      try { peer.destroy(); } catch (e) {}
-      hostPeerSetup(roomCode);
-    } else {
-      $("roomCode").textContent = roomCode + "（联机不可用）";
+    function gone() {
+      var gid3 = conn._gid || conn.peer;
+      var e = guestConns[gid3];
+      if (e && e.conn === conn) handleLeave(gid3);   /* only if this transport is the live one */
     }
+    conn.on("close", gone);
+    conn.on("error", gone);
   });
+  peer.on("error", function () { /* relay is primary; ignore direct-channel errors */ });
 }
 function makeCode() {
   var chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", out = "";
@@ -1726,7 +2242,7 @@ setInterval(function () {
 /* ---------- Actions from UI ---------- */
 function doAction(type, amount) {
   if (role === "host") applyAction(mySeat, type, amount);
-  else if (hostConn) { try { hostConn.send({ type: "action", action: type, amount: amount }); } catch (e) {} }
+  else guestSend({ type: "action", action: type, amount: amount });
 }
 /* Hero's own betting tap plays its chip sound right inside the click
    gesture — that is what guarantees iOS lets it through — and detectSounds
@@ -1751,7 +2267,7 @@ $("btnRaise").addEventListener("click", function () {
 });
 $("btnNextHand").addEventListener("click", function () {
   if (role === "host") { if (S && S.phase === "showdown") startHand(); }
-  else if (hostConn) { try { hostConn.send({ type: "nextHand" }); } catch (e) {} }
+  else guestSend({ type: "nextHand" });
 });
 $("raiseSlider").addEventListener("input", function (e) {
   raiseValue = +e.target.value;
@@ -1818,12 +2334,17 @@ function readName() {
 }
 $("btnCreate").addEventListener("click", function () {
   var name = readName(); if (!name) return;
+  if (net) netClose();
+  if (peer) { try { peer.destroy(); } catch (e) {} peer = null; hostConn = null; }
+  if (joinState) { stopJoinRepeat(); clearInterval(joinState.pingTimer); joinState = null; }
+  joinedVia = "";
   myName = name; role = "host"; mySeat = 0;
   roomCode = makeCode();
   S = newGame(name);
   enterGame();
-  $("roomCode").textContent = roomCode + " 连接中…";
-  hostPeerSetup(roomCode);
+  $("roomCode").textContent = roomCode + " 连接中";
+  hostNetSetup(roomCode);      /* relay channel: friends join through this */
+  hostPeerSetup(roomCode);     /* optional direct fallback */
   broadcast();
   toast("房间号 " + roomCode + "，告诉好友输入即可加入");
   schedule(startHand, 1600);
@@ -1832,52 +2353,14 @@ $("btnJoin").addEventListener("click", function () {
   var name = readName(); if (!name) return;
   var code = $("codeInput").value.trim().toUpperCase();
   if (code.length < 4) { toast("输入好友给你的房间号"); $("codeInput").focus(); return; }
-  if (typeof Peer === "undefined") { toast("联机组件加载失败，检查网络后重试"); return; }
-  myName = name; role = "guest"; roomCode = code;
-  $("btnJoin").textContent = "连接中…";
-  peer = new Peer();
-  var joined = false;
-  peer.on("open", function () {
-    hostConn = peer.connect("dzpk9-" + code.toLowerCase(), { reliable: true });
-    hostConn.on("open", function () {
-      hostConn.send({ type: "join", name: name });
-    });
-    hostConn.on("data", function (msg) {
-      if (!msg) return;
-      if (msg.type === "welcome") {
-        joined = true; mySeat = msg.seat; V = msg.view; viewReceivedAt = Date.now();
-        enterGame(); $("roomCode").textContent = code; render();
-        toast("已加入牌桌，下一手开始参战");
-      } else if (msg.type === "state") {
-        V = msg.view; mySeat = V.yourSeat; viewReceivedAt = Date.now(); render();
-      } else if (msg.type === "chat") {
-        showBubble(msg.seat, msg.text, "chat");
-      } else if (msg.type === "notice") {
-        toast(msg.text);
-      } else if (msg.type === "full") {
-        toast("这桌已经坐满 9 个人了");
-        $("btnJoin").textContent = "加入房间";
-      }
-    });
-    hostConn.on("close", function () {
-      if (joined) { toast("房主已离开，牌桌散了"); setTimeout(function () { location.reload(); }, 1800); }
-    });
-    hostConn.on("error", function () {
-      if (!joined) { toast("连不上这个房间，确认房间号和房主页面还开着"); $("btnJoin").textContent = "加入房间"; }
-    });
-  });
-  peer.on("error", function (err) {
-    if (!joined) {
-      toast(err && err.type === "peer-unavailable" ? "房间不存在，确认房间号" : "连接失败，稍后再试");
-      $("btnJoin").textContent = "加入房间";
-    }
-  });
-  setTimeout(function () {
-    if (!joined && role === "guest") {
-      toast("连接超时，确认房间号无误、房主页面还开着");
-      $("btnJoin").textContent = "加入房间";
-    }
-  }, 12000);
+  startJoin(name, code);
+});
+$("btnRetryJoin").addEventListener("click", function () {
+  var name = $("nameInput").value.trim().slice(0, 8) || (joinState && joinState.name);
+  var code = $("codeInput").value.trim().toUpperCase() || (joinState && joinState.code);
+  if (!name) { toast("先输一个名字"); $("nameInput").focus(); return; }
+  if (!code || code.length < 4) { toast("输入好友给你的房间号"); $("codeInput").focus(); return; }
+  startJoin(name, code);
 });
 /* Leave needs a second confirmation so a stray tap can't end the game */
 $("btnLeave").addEventListener("click", function () {
@@ -1895,7 +2378,17 @@ $("btnLeaveCancel").addEventListener("click", function () { $("confirmWrap").cla
 $("confirmWrap").addEventListener("click", function (e) {
   if (e.target === $("confirmWrap")) $("confirmWrap").classList.add("hidden");
 });
-$("btnLeaveConfirm").addEventListener("click", function () { location.reload(); });
+function leaveCleanup() {
+  try {
+    if (role === "guest") guestSend({ type: "leave" });
+    else if (role === "host" && net) netPublish(net.prefix + "all", { type: "hostGone", explicit: true });
+  } catch (e) {}
+}
+$("btnLeaveConfirm").addEventListener("click", function () {
+  leaveCleanup();
+  setTimeout(function () { location.reload(); }, 350);   /* let the leave message flush */
+});
+window.addEventListener("pagehide", leaveCleanup);
 
 /* Tap any community card to see it enlarged; tap anywhere to close */
 $("board").addEventListener("click", function (e) {
