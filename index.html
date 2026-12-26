@@ -666,11 +666,23 @@ function toast(msg) {
 }
 /* ---------- Casino chip sounds (synthesized, no audio files) ----------
    Only chips make noise: Call / Bet / Raise / Re-raise get a clear chip
-   clatter, ALL IN gets the heaviest full-stack shove. Fold, Check and
-   dealing are silent. */
+   clatter. ALL IN is the big one: the loudest full-stack shove plus a
+   spoken "All in!" so it can never be missed, whoever shoves (hero, AI or
+   a friend). Fold, Check and dealing are silent. Sound is ON by default. */
 var audioCtx = null, soundOn = true, masterGain = null, noiseBuf = null;
+var silentEl = null;        /* looping silent <audio>: switches iOS to the
+                               playback session so the phone's silent switch
+                               cannot mute the game (WebAudio alone uses the
+                               ambient session, which the switch silences) */
+var audioConfirmed = false; /* played the soft confirmation tick once */
+var speechPrimed = false;   /* iOS only lets speechSynthesis speak later if
+                               it first spoke inside a user gesture */
+var enVoice = null, lastAllInVoiceAt = 0;
 function ensureAudio() {
   try {
+    /* Safari 16.4+: ask for the playback session explicitly (same goal as
+       the silent loop below, for browsers that support it). */
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
     if (!audioCtx) {
       var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
@@ -695,17 +707,98 @@ function ensureAudio() {
    type, resume, and play a silent buffer (the classic iOS unlock), and keep
    retrying on later taps until the context is actually running (it can also
    drop to "interrupted" after a call / app switch). */
-function unlockAudio() {
+/* Start (or restart) the silent loop inside a gesture. The samples are all
+   zero, so it makes no sound itself; it just holds iOS in the playback
+   audio session. Generated as a Blob so no audio file is needed. */
+function startSilentLoop() {
+  try {
+    if (!silentEl) {
+      var sr = 8000, n = sr / 2;   /* half a second of silence, looped */
+      var buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+      function wstr(off, s) { for (var i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); }
+      wstr(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); wstr(8, "WAVE");
+      wstr(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+      v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true);
+      v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+      wstr(36, "data"); v.setUint32(40, n * 2, true);   /* samples stay zero */
+      silentEl = document.createElement("audio");
+      silentEl.src = URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+      silentEl.loop = true;
+      silentEl.setAttribute("playsinline", "");
+      silentEl.preload = "auto";
+    }
+    if (soundOn && silentEl.paused) {
+      var p = silentEl.play();
+      if (p && p.catch) p.catch(function () {});
+    }
+  } catch (e) { /* the WebAudio path below still works without it */ }
+}
+/* Prime speechSynthesis with a silent utterance inside a real tap, so a
+   later ALL IN (possibly an AI's, with no tap of ours) is allowed to speak. */
+function primeSpeech() {
+  if (speechPrimed) return;
+  speechPrimed = true;
+  try {
+    if (!("speechSynthesis" in window) || !window.SpeechSynthesisUtterance) return;
+    var u = new SpeechSynthesisUtterance("");
+    u.volume = 0;
+    window.speechSynthesis.speak(u);
+  } catch (e) { /* voice is a bonus; chip sound does not depend on it */ }
+}
+function pickEnVoice() {
+  try {
+    if (enVoice) return enVoice;
+    var voices = window.speechSynthesis.getVoices() || [];
+    for (var i = 0; i < voices.length; i++)
+      if (/^en[-_]US/i.test(voices[i].lang)) { enVoice = voices[i]; break; }
+    if (!enVoice) for (var j = 0; j < voices.length; j++)
+      if (/^en/i.test(voices[j].lang)) { enVoice = voices[j]; break; }
+  } catch (e) {}
+  return enVoice;
+}
+try {
+  if ("speechSynthesis" in window)
+    window.speechSynthesis.onvoiceschanged = function () { enVoice = null; pickEnVoice(); };
+} catch (e) {}
+/* The spoken half of ALL IN. Called synchronously from sfx(), so for the
+   hero's own tap it happens inside the click gesture. Never throws and
+   never blocks the chip shove if speech is unavailable. */
+function speakAllIn() {
+  if (!soundOn) return;
+  var now = Date.now();
+  if (now - lastAllInVoiceAt < 1500) return;   /* two shoves at once: one shout */
+  lastAllInVoiceAt = now;
+  try {
+    if (!("speechSynthesis" in window) || !window.SpeechSynthesisUtterance) return;
+    var u = new SpeechSynthesisUtterance("All in!");
+    u.lang = "en-US"; u.volume = 1; u.rate = 0.92; u.pitch = 0.85;
+    var voice = pickEnVoice();
+    if (voice) u.voice = voice;
+    window.speechSynthesis.speak(u);
+  } catch (e) { /* chip sound still plays */ }
+}
+/* Soft chip tick the first time audio actually runs, so the player hears
+   immediately that sound is alive (and we know the unlock worked). */
+function confirmTick() {
+  if (audioConfirmed || !soundOn || !audioCtx || audioCtx.state !== "running") return;
+  audioConfirmed = true;
+  try { chipClatter(3, 0.09, 0.16, 0); } catch (e) {}
+}
+function unlockAudio(ev) {
+  startSilentLoop();
+  if (ev && (ev.type === "click" || ev.type === "touchend")) primeSpeech();
   var ctx = ensureAudio();
   if (!ctx) return;
   try {
     if (ctx.state !== "running") {
       var p = ctx.resume();
-      if (p && p.catch) p.catch(function () {});
+      if (p && p.then) p.then(confirmTick, function () {});
       var src = ctx.createBufferSource();
       src.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
       src.connect(ctx.destination);
       src.start(0);
+    } else if (!ev || !ev.target || ev.target.id !== "btnSound") {
+      confirmTick();   /* not when this very tap is about to mute */
     }
   } catch (e) { /* no audio */ }
 }
@@ -713,9 +806,11 @@ function unlockAudio() {
   document.addEventListener(ev, unlockAudio, { capture: true, passive: true });
 });
 document.addEventListener("visibilitychange", function () {
-  if (!document.hidden && audioCtx && audioCtx.state !== "running") {
+  if (document.hidden) return;
+  if (audioCtx && audioCtx.state !== "running") {
     try { var p = audioCtx.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
   }
+  startSilentLoop();   /* iOS may have paused the loop while backgrounded */
 });
 function noiseNode() {
   var src = audioCtx.createBufferSource();
@@ -785,18 +880,24 @@ function playSfx(name) {
   else if (name === "raise") { chipClatter(14, 0.34, 0.42, 0); thump(0.05, 0.13, 135); }
   else if (name === "reraise") { chipClatter(18, 0.42, 0.46, 0); thump(0.04, 0.16, 130); thump(0.32, 0.1, 118); }
   else if (name === "allin") {
-    /* the full stack goes in: heavy shove, long clatter, second cascade */
-    thump(0, 0.5, 112);
-    noiseSwell(0, 0.9, 420, 2600, 0.3, "lowpass");
-    noiseSwell(0.05, 0.8, 1400, 3600, 0.14, "bandpass");
-    chipClatter(42, 0.85, 0.5, 0.02);
-    chipClatter(16, 0.4, 0.4, 0.55);
-    thump(0.6, 0.3, 102);
-    thump(0.92, 0.2, 95);
+    /* ALL IN, unmissable: the whole stack shoved in at full volume — heavy
+       thump, long loud clatter, second cascade — under the "All in!" shout
+       from speakAllIn(). Clearly louder than any ordinary bet. */
+    thump(0, 0.85, 110);
+    noiseSwell(0, 0.95, 420, 2600, 0.5, "lowpass");
+    noiseSwell(0.05, 0.85, 1400, 3600, 0.22, "bandpass");
+    chipClatter(64, 0.95, 0.72, 0.02);
+    chipClatter(26, 0.5, 0.58, 0.6);
+    thump(0.62, 0.45, 100);
+    thump(1.0, 0.3, 92);
+    chipClatter(10, 0.3, 0.4, 1.05);
   }
 }
 function sfx(name) {
   if (!soundOn) return;
+  if (name === "allin") speakAllIn();   /* shout first, synchronously, so the
+                                           hero's own tap speaks in-gesture;
+                                           chips follow even if speech fails */
   var ctx = ensureAudio();
   if (!ctx) return;
   try {
@@ -813,7 +914,7 @@ function sfx(name) {
 }
 /* Play chip sounds on every screen (host + guests + AI moves) by watching
    the broadcast view for new betting actions. Fold / Check stay silent. */
-var prevSndHand = -1, prevSndActions = null;
+var prevSndHand = -1, prevSndActions = null, prevSndAllIn = null;
 var localSfx = null;   /* hero's own tap already played this sound in-gesture */
 function actionSfx(text) {
   if (text.indexOf("ALL IN") === 0) return "allin";
@@ -826,16 +927,27 @@ function actionSfx(text) {
 function detectSounds() {
   if (!V) return;
   var actions = V.seats.map(function (x) { return x.lastAction || ""; });
-  function store() { prevSndHand = V.handNo; prevSndActions = actions; }
-  if (prevSndActions === null || V.handNo !== prevSndHand) { store(); return; }
+  var allIns = V.seats.map(function (x) { return !!x.allIn; });
+  function store() { prevSndHand = V.handNo; prevSndActions = actions; prevSndAllIn = allIns; }
+  if (prevSndActions === null) { store(); return; }   /* just sat down: no blast */
+  var handChanged = V.handNo !== prevSndHand;
   actions.forEach(function (text, i) {
-    if (text && text !== prevSndActions[i]) {
-      var name = actionSfx(text);
-      if (!name) return;
-      if (localSfx && i === mySeat && name === localSfx.name &&
-          Date.now() - localSfx.at < 2500) { localSfx = null; return; }
-      sfx(name);
+    var name = null;
+    if (handChanged) {
+      /* New hand: anyone already all-in got there via a blind/ante, whose
+         label is not "ALL IN" — that shove still gets the full sound. */
+      if (allIns[i]) name = "allin";
+    } else {
+      if (text && text !== prevSndActions[i]) name = actionSfx(text);
+      /* Belt and braces: if updates coalesced (relay lag) and the ALL IN
+         label was overwritten before we saw it, the allIn flag flipping
+         still catches the shove. */
+      if (allIns[i] && !(prevSndAllIn && prevSndAllIn[i])) name = "allin";
     }
+    if (!name) return;
+    if (localSfx && i === mySeat && name === localSfx.name &&
+        Date.now() - localSfx.at < 2500) { localSfx = null; return; }
+    sfx(name);
   });
   store();
 }
@@ -2315,6 +2427,10 @@ $("btnSound").addEventListener("click", function () {
   $("btnSound").textContent = soundOn ? "🔊" : "🔇";
   if (masterGain) masterGain.gain.value = soundOn ? 1.0 : 0;   /* mute cuts even a playing ALL IN */
   if (soundOn) { unlockAudio(); sfx("call"); }   /* chip clatter confirms sound is back on */
+  else {
+    try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
+    try { if (silentEl) silentEl.pause(); } catch (e) {}
+  }
 });
 $("roomChip").addEventListener("click", function () {
   if (!roomCode) return;
