@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:,">
-<title>峡谷小冒险 · 公开版</title>
+<title>峡谷小冒险</title>
 <style>
 :root{
   color-scheme: light dark;
@@ -33,44 +33,17 @@ p{margin:8px 0}
 .sub{color:var(--dim);margin-top:0}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;
   padding:18px;margin:16px 0;box-shadow:var(--shadow)}
-.tabs{display:flex;gap:8px;background:var(--surface2);border-radius:999px;padding:5px;margin:14px 0 4px}
-.tabs button{flex:1;border:0;background:transparent;color:var(--dim);font:inherit;font-weight:700;
-  padding:11px 8px;border-radius:999px;cursor:pointer;min-height:44px}
-.tabs button.on{background:var(--surface);color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.15)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;cursor:pointer;
   font:inherit;font-weight:800;border-radius:14px;padding:14px 20px;min-height:52px;text-decoration:none}
 .btn-main{background:var(--accent);color:var(--accent-ink);width:100%;font-size:18px}
 .btn-ghost{background:var(--surface2);color:var(--ink)}
 .btn:active{transform:scale(.98)}
-.linkbox{background:var(--code-bg);color:var(--code-ink);border-radius:12px;padding:12px 14px;
-  font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14.5px;word-break:break-all;margin:10px 0}
-ol.steps{list-style:none;counter-reset:step;margin:0;padding:0}
-ol.steps>li{counter-increment:step;position:relative;padding:4px 0 16px 52px}
-ol.steps>li::before{content:counter(step);position:absolute;left:0;top:2px;width:36px;height:36px;
-  border-radius:50%;background:var(--accent);color:var(--accent-ink);font-weight:800;
-  display:flex;align-items:center;justify-content:center;font-size:17px}
-ol.steps>li:not(:last-child)::after{content:"";position:absolute;left:17px;top:44px;bottom:2px;
-  width:2px;background:var(--line)}
-ol.steps b.en{white-space:nowrap}
 .tag{display:inline-block;background:var(--gold-bg);color:var(--gold);font-weight:800;font-size:13px;
   border-radius:999px;padding:2px 10px;vertical-align:2px}
 .tag.ok{background:transparent;color:var(--ok);border:1.5px solid var(--ok)}
-.note{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:12px;padding:10px 14px;margin:10px 0}
 .small{font-size:14px;color:var(--dim)}
-.ext{display:inline-flex;align-items:center;gap:6px;font-weight:800;color:var(--accent);
-  text-decoration:none;padding:8px 0;min-height:40px}
-.ext::after{content:"↗";font-size:14px}
-.vs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.vs .col{background:var(--surface2);border-radius:14px;padding:14px}
-.vs ul{margin:6px 0;padding-left:20px}
-@media (max-width:560px){.vs{grid-template-columns:1fr} h1{font-size:26px}}
-details{border-top:1px solid var(--line);padding:6px 0}
-details:first-of-type{border-top:0}
-summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px}
-details p{margin:0 0 10px;color:var(--dim)}
-#gameSec{display:none}
+#gameSec{display:block}
 #gameSec.show{display:block}
-#guideSec.hide{display:none}
 .pills{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .pill{background:var(--gold-bg);color:var(--gold);font-weight:800;border-radius:999px;padding:5px 13px;font-size:14px}
 .pill.plain{background:var(--surface2);color:var(--ink)}
@@ -122,145 +95,13 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
   background:var(--surface);color:var(--ink);border:1.5px solid var(--line);min-height:54px;user-select:none}
 .result{text-align:center}
 .hidden{display:none!important}
-footer{color:var(--dim);font-size:13.5px;text-align:center;margin-top:26px}
+button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.controls button,.move button{-webkit-touch-callout:none}
 </style>
 </head>
 <body>
 <div class="wrap">
-
-  <div class="no-export">
-    <h1>峡谷小冒险 · 公开版</h1>
-    <p class="sub">把游戏放到你自己的免费托管账号上，拿到一条长期有效、全球免登录打开的链接。</p>
-    <div class="tabs" role="tablist">
-      <button id="tabGuide" class="on" type="button">注册托管教程</button>
-      <button id="tabGame" type="button">先玩一局</button>
-    </div>
-  </div>
-
-  <section id="guideSec" class="no-export">
-    <div class="card">
-      <h2>最终拿到的链接长这样</h2>
-      <div class="linkbox">https://你的用户名.github.io/xia-gu-xiao-mou-xian/</div>
-      <p>任何人点开就能玩，<b>不用注册、不用登录、不用装 App</b>。链接在你自己的账号名下，<b>长期有效、完全免费</b>，以后游戏更新了重新上传一次就行。</p>
-      <p class="small">全程大约 10 分钟，只需要一个常用邮箱。建议用电脑操作（上传文件更顺手），手机浏览器也能完成。</p>
-    </div>
-
-    <div class="card">
-      <h2>第 0 步：下载游戏文件</h2>
-      <p>点下面按钮，把游戏下载成一个文件，文件名必须是 <b>index.html</b>（全小写，别改名）。</p>
-      <button class="btn btn-main" id="dlBtn" type="button">下载游戏文件 index.html</button>
-      <p class="small">iPhone 上如果弹出预览，点分享按钮选「存储到文件」；电脑上会直接下载到「下载」文件夹。双击这个文件就能离线玩，先确认它没问题再往下走。</p>
-    </div>
-
-    <div class="card">
-      <h2>路线 A：GitHub Pages <span class="tag">推荐 · 最长久</span></h2>
-      <p>GitHub 是全球最大的代码托管站，它的 Pages 功能免费把你的文件变成公开网页，没有流量积分之类的限制，最适合长期放。</p>
-      <ol class="steps">
-        <li>
-          <h3>注册 GitHub 账号</h3>
-          <a class="ext" href="https://github.com/signup" target="_blank" rel="noopener">打开 github.com/signup</a>
-          <p>最省事：点 <b class="en">Continue with Google</b> 或 <b class="en">Continue with Apple</b> 一键注册。也可以填邮箱、密码、用户名手动注册，密码存进 iPhone 的「密码」App 里。</p>
-          <p><b>用户名要想好</b>，它会出现在你的链接里，而且全站唯一、以后不好改。可以用全小写字母加连字符，比如 <b>lvg-liulangji</b>、<b>morgan-rv</b> 这种；如果提示已被占用，后面加个数字。</p>
-          <p>注册时会往邮箱发验证码，去邮箱抄回来填上验证。后面如果问你一堆偏好问题，点 <b class="en">Skip</b> 跳过就行。</p>
-        </li>
-        <li>
-          <h3>新建一个仓库（就是放游戏的文件夹）</h3>
-          <p>登录后点右上角的 <b>＋</b>，选 <b class="en">New repository</b>。</p>
-          <p><b class="en">Repository name</b> 填 <b>xia-gu-xiao-mou-xian</b>（这段也会出现在链接里）；下面选 <b class="en">Public</b>（公开，免费版必须选这个，别人才能打开）；其他都不用勾，点绿色按钮 <b class="en">Create repository</b>。</p>
-        </li>
-        <li>
-          <h3>上传游戏文件</h3>
-          <p>在仓库页面点 <b class="en">Add file → Upload files</b>，把刚下载的 <b>index.html</b> 拖进去（手机上点选择文件，从「文件」里选），然后点 <b class="en">Commit changes</b> 确认上传。</p>
-        </li>
-        <li>
-          <h3>打开 Pages 开关</h3>
-          <p>点仓库顶部的 <b class="en">Settings</b>，左边菜单点 <b class="en">Pages</b>。</p>
-          <p><b class="en">Source</b> 选 <b class="en">Deploy from a branch</b>；<b class="en">Branch</b> 选 <b>main</b>，文件夹选 <b>/ (root)</b>，点 <b class="en">Save</b>。</p>
-        </li>
-        <li>
-          <h3>等一两分钟，拿链接</h3>
-          <p>刷新这个 Pages 页面，顶部会出现 <b class="en">Your site is live at</b> 和你的链接，点 <b class="en">Visit site</b> 就能打开游戏。第一次最慢等 10 分钟，如果打开是 404，先别急，等一会儿再刷新。</p>
-          <div class="linkbox">https://你的用户名.github.io/xia-gu-xiao-mou-xian/</div>
-          <p>把这条链接发给朋友，或者发到抖音评论区、个人主页，谁点开都能直接玩。</p>
-        </li>
-      </ol>
-      <div class="note"><b>注册完顺手做一件事：</b>GitHub 以后可能要求开启双重验证（2FA）。在 Settings → Password and authentication 里按提示绑一下手机验证器，以后登录多输一个验证码，账号更安全，也不会被锁在门外。</div>
-    </div>
-
-    <div class="card">
-      <h2>路线 B：Netlify <span class="tag ok">上手最快</span></h2>
-      <p>不想碰 GitHub 的话，Netlify 是拖拽式托管，注册完把文件拖进去就上线。</p>
-      <ol class="steps">
-        <li>
-          <h3>注册 Netlify 账号</h3>
-          <a class="ext" href="https://app.netlify.com/signup" target="_blank" rel="noopener">打开 app.netlify.com/signup</a>
-          <p>用邮箱注册，或点 <b class="en">Sign up with GitHub</b>（如果你已经有 GitHub 账号）。不用绑信用卡。</p>
-          <div class="note"><b>注意顺序：先注册登录，再上传。</b>没登录直接拖文件也能生成链接，但那是临时链接，有密码保护、还会过期；登录后上传的才是长期有效的。</div>
-        </li>
-        <li>
-          <h3>拖入游戏文件</h3>
-          <a class="ext" href="https://app.netlify.com/drop" target="_blank" rel="noopener">打开 app.netlify.com/drop</a>
-          <p>把 <b>index.html</b> 拖进页面上的大框里，等十几秒，它会给你一个 <b>随机名字.netlify.app</b> 的链接，点开就能玩。</p>
-        </li>
-        <li>
-          <h3>改个好记的名字（可选）</h3>
-          <p>进这个站点的 <b class="en">Site configuration</b>，找到 <b class="en">Change site name</b>，改成比如 <b>xia-gu-xiao-mou-xian</b>，链接就变成：</p>
-          <div class="linkbox">https://xia-gu-xiao-mou-xian.netlify.app/</div>
-        </li>
-      </ol>
-      <p class="small">小提醒：Netlify 免费版每月有一份额度（部署和访问都算），自己和朋友玩绰绰有余；如果以后链接被很多人打开、访问量很大，可能当月暂停。想一劳永逸，还是路线 A 的 GitHub 更稳。</p>
-    </div>
-
-    <div class="card">
-      <h2>两条路线怎么选</h2>
-      <div class="vs">
-        <div class="col">
-          <h3>GitHub Pages</h3>
-          <ul>
-            <li>长期最稳，免费额度很宽松</li>
-            <li>链接带你的用户名，像个正式主页</li>
-            <li>步骤多两步，约 10 分钟</li>
-            <li>以后还能放别的网页、攻略页</li>
-          </ul>
-        </div>
-        <div class="col">
-          <h3>Netlify</h3>
-          <ul>
-            <li>拖拽上线，最快 3 分钟</li>
-            <li>名字可改，链接短</li>
-            <li>免费版有每月额度</li>
-            <li>更新游戏再拖一次就行</li>
-          </ul>
-        </div>
-      </div>
-      <p>我的建议：<b>直接走 GitHub</b>，一次注册，以后所有小游戏、攻略页都能放，链接长期不变。</p>
-    </div>
-
-    <div class="card">
-      <h2>以后游戏更新了怎么办</h2>
-      <p><b>GitHub：</b>打开仓库 → <b class="en">Add file → Upload files</b> → 上传新版 index.html（同名会覆盖）→ <b class="en">Commit changes</b>。等一两分钟，链接不变，内容自动变新。</p>
-      <p><b>Netlify：</b>进站点页面，把新版文件再拖到部署区即可，链接不变。</p>
-      <p>你不用自己改文件——游戏有新版时我给你新文件，你照上面覆盖上传一次就行。</p>
-    </div>
-
-    <div class="card">
-      <h2>常见问题</h2>
-      <details><summary>真的免费吗？要绑卡吗？</summary><p>两家都免费、都不用绑信用卡。GitHub Pages 和 Netlify 免费版对个人小游戏完全够用。</p></details>
-      <details><summary>别人打开要登录吗？</summary><p>不用。注册登录只是你上传文件时需要，访客点链接直接玩，和打开普通网页一样。</p></details>
-      <details><summary>国内能打开吗？</summary><p>github.io 和 netlify.app 在大多数地方能打开，但个别地区、个别网络下可能慢或打不开，这是域名本身的网络限制，换个网络或开流量试试。发之前先让朋友试一下。</p></details>
-      <details><summary>打开是 404 怎么办？</summary><p>依次检查：文件名是不是全小写 index.html；文件是不是直接在仓库最外层（没套文件夹）；Settings → Pages 里分支选的是不是 main、文件夹是不是 / (root)；刚开通的话等 10 分钟再刷新。</p></details>
-      <details><summary>仓库选 Public，别人能看到我的文件吗？</summary><p>能看到这个游戏文件本身，就像任何公开网页的源码一样，里面没有任何你的个人信息和账号数据，放心。</p></details>
-      <details><summary>注册时卡住了怎么办？</summary><p>把卡住的那一页截图发给我，我看着屏幕一步步带你点。密码和验证码不用发给我，你自己填就行。</p></details>
-    </div>
-
-    <div class="card">
-      <h2>弄好之后</h2>
-      <p>把你的链接发给我，我帮你打开检查一遍：能不能免登录进、手机上玩顺不顺。以后想换游戏、加新关卡，链接都不用换。</p>
-      <button class="btn btn-ghost" id="toGame" type="button">先玩一局公开版 →</button>
-    </div>
-  </section>
-
-  <section id="gameSec">
+  <main id="gameSec" class="show">
     <div id="lobby">
       <div class="card">
         <h2>峡谷小冒险</h2>
@@ -322,11 +163,8 @@ footer{color:var(--dim);font-size:13.5px;text-align:center;margin-top:26px}
         <button class="btn btn-main" id="rNext" type="button">下一关</button>
       </div>
     </div>
-  </section>
-
-  <footer class="no-export">峡谷小冒险公开版 · 链接在你自己账号名下，长期有效</footer>
+  </main>
 </div>
-
 <script>
 "use strict";
 var HEROES=[
@@ -788,34 +626,6 @@ document.addEventListener("keyup",function(e){
  if((e.key==="ArrowLeft"&&moveDir===-1)||(e.key==="ArrowRight"&&moveDir===1))moveDir=0;
 });
 
-function showTab(game){
- var g=$("guideSec"),s=$("gameSec");
- if(g)g.classList.toggle("hide",game);
- if(s)s.classList.toggle("show",game);
- var tg=$("tabGuide"),tm=$("tabGame");
- if(tg)tg.classList.toggle("on",!game);
- if(tm)tm.classList.toggle("on",game);
- if(game){renderLobby();if(!G)draw();}
- window.scrollTo(0,0);
-}
-if($("tabGuide"))$("tabGuide").onclick=function(){showTab(false);};
-if($("tabGame"))$("tabGame").onclick=function(){showTab(true);};
-if($("toGame"))$("toGame").onclick=function(){showTab(true);};
-if($("dlBtn"))$("dlBtn").onclick=function(){
- var clone=document.documentElement.cloneNode(true);
- Array.prototype.forEach.call(clone.querySelectorAll(".no-export"),function(el){el.remove();});
- var gs=clone.querySelector("#gameSec"); if(gs)gs.classList.add("show");
- var lb=clone.querySelector("#lobby"); if(lb)lb.classList.remove("hidden");
- var bt=clone.querySelector("#battle"); if(bt)bt.classList.remove("show");
- var rs=clone.querySelector("#result"); if(rs)rs.classList.add("hidden");
- var title=clone.querySelector("title"); if(title)title.textContent="峡谷小冒险";
- var html="<!DOCTYPE html>\n"+clone.outerHTML;
- var blob=new Blob([html],{type:"text/html;charset=utf-8"});
- var a=document.createElement("a");
- a.href=URL.createObjectURL(blob); a.download="index.html";
- document.body.appendChild(a); a.click();
- setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},800);
-};
 renderLobby();
 draw();
 </script>
