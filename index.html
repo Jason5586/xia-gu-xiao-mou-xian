@@ -46,8 +46,14 @@
     box-shadow: 0 6px 16px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.6);
   }
   .btn-gold:active { transform: translateY(1px); }
-  .join-row { display: flex; gap: 10px; margin-top: 18px; }
-  .join-row input { flex: 1; text-transform: uppercase; letter-spacing: 3px; text-align: center; }
+  .join-row { display: flex; gap: 8px; margin-top: 18px; }
+  .join-row input {
+    min-width: 0; padding: 10px 5px; font-size: 15px;
+    text-transform: uppercase; letter-spacing: 1.5px; text-align: center;
+  }
+  #codeInput { flex: 1.05; }
+  #keyInput { flex: 1.35; }
+  #btnJoin { padding: 0 13px; white-space: nowrap; }
   .btn-ghost {
     padding: 0 20px; font-size: 16px; font-weight: 700; letter-spacing: 1px; color: #f0e3bc;
     background: rgba(216,178,92,.12); border: 1px solid rgba(216,178,92,.55); border-radius: 12px;
@@ -78,6 +84,7 @@
     background: rgba(0,0,0,.35); border: 1px solid rgba(216,178,92,.4); color: #f0e3bc; font-weight: 700; letter-spacing: 1px;
   }
   #roomChip small { color: #a9c2ae; font-weight: 400; letter-spacing: 0; }
+  #roomKey { letter-spacing: .5px; }
   #levelInfo { flex: 1; font-size: 11.5px; text-align: center; color: #d7e4d8; white-space: nowrap; overflow: hidden; }
   #levelInfo b { color: #e8c877; }
   .icon-btn {
@@ -116,6 +123,12 @@
     position: absolute; left: 47%; top: 67.5%; z-index: 2; transform: rotate(-16deg);
     font-size: 12.5px; letter-spacing: 2.5px; font-weight: 700; color: rgba(255,240,200,.5);
     text-shadow: 0 1px 3px rgba(0,0,0,.45); pointer-events: none; white-space: nowrap;
+  }
+  #cryptoNote {
+    position: absolute; left: 50%; top: 56.5%; z-index: 2; transform: translateX(-50%);
+    width: min(640px, 68%); text-align: center; pointer-events: none;
+    font-size: 10.5px; line-height: 1.5; letter-spacing: .3px; color: rgba(255,240,200,.62);
+    text-shadow: 0 1px 3px rgba(0,0,0,.55);
   }
   #center {
     position: absolute; left: 50%; top: 42%; transform: translate(-50%,-50%); z-index: 6;
@@ -337,6 +350,7 @@
   }
   #modal h2 { margin: 0 0 10px; font-size: 19px; letter-spacing: 2px; color: #f6ecd2; }
   #modal p { font-size: 14px; line-height: 1.75; color: #d7e4d8; margin: 8px 0; }
+  #modal p.crypto-note { font-size: 12.5px; line-height: 1.65; color: #b9cdbd; }
   #modal .blind-table { width: 100%; }
   #toast {
     position: fixed; left: 50%; top: 16%; transform: translateX(-50%) translateY(-8px); z-index: 40;
@@ -382,6 +396,11 @@
   #cardZoomLabel { font-size: 17px; font-weight: 700; letter-spacing: 2px; color: #ffe9b0; }
   .zoom-hint { font-size: 13px; color: #a9c2ae; letter-spacing: 1px; }
   @media (max-width: 480px) {
+    /* room chip now carries code + key: give the level line its own row */
+    #topbar { flex-wrap: wrap; row-gap: 1px; }
+    #roomChip { font-size: 12px; padding: 5px 7px; gap: 4px; }
+    #levelInfo { order: 5; flex: 1 1 100%; text-align: left; padding-left: 4px; }
+    #btnSound { margin-left: auto; }
     #board { gap: 5px; min-height: 67px; }
     #board .card { width: 47px; height: 67px; }
     #board .card .corner { font-size: 15px; }
@@ -402,6 +421,7 @@
     #heroCards .card { width: 74px; height: 104px; }
     #actionBar { width: min(760px, 100%); margin: 0 auto; }
     #watermark { font-size: 14px; left: 57%; top: 67%; }
+    #cryptoNote { font-size: 11.5px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .card, .bubble, .win-amt, #cardZoom .card { animation: none; }
@@ -422,12 +442,13 @@
     <input id="nameInput" maxlength="8" placeholder="比如：老王" autocomplete="off" />
     <button class="btn-gold" id="btnCreate">创建房间 · 开桌</button>
     <div class="join-row">
-      <input id="codeInput" maxlength="6" placeholder="房间号" autocomplete="off" />
+      <input id="codeInput" maxlength="6" placeholder="房间号" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+      <input id="keyInput" maxlength="8" placeholder="房间密钥" autocomplete="off" autocapitalize="characters" spellcheck="false" />
       <button class="btn-ghost" id="btnJoin">加入房间</button>
     </div>
     <div id="joinStatus" class="join-status hidden" role="status"></div>
     <button class="btn-ghost hidden" id="btnRetryJoin">重新连接</button>
-    <label class="join-label">好友开好桌后，把房间号告诉你，输入即可加入，不用注册登录。连不上时确认房主页面还开着、双方都是最新版，再点重新连接。</label>
+    <label class="join-label">好友开好桌后，把房间号和房间密钥告诉你，两个都输入即可加入，不用注册登录。连不上时确认房主页面还开着、双方都是最新版，再点重新连接。</label>
   </div>
 
   <div class="lobby-note">
@@ -442,7 +463,7 @@
 <!-- Game -->
 <div id="game" class="hidden">
   <div id="topbar">
-    <button id="roomChip" title="点一下复制房间号"><span id="roomCode">······</span></button>
+    <button id="roomChip" title="点一下复制房间号和密钥"><span id="roomCode">······</span><small id="roomKeyLabel" class="hidden">密钥</small><span id="roomKey"></span><small id="roomConn" class="hidden">连接中</small></button>
     <div id="levelInfo" class="num"></div>
     <button class="icon-btn" id="btnSound" aria-label="声音开关">🔊</button>
     <button class="icon-btn" id="btnRules" aria-label="规则">?</button>
@@ -453,6 +474,7 @@
     <div id="rail"></div>
     <div id="felt"></div>
     <div id="watermark">娱乐竞技，禁止赌博</div>
+    <div id="cryptoNote">底牌在传输中已加密，他人无法从中转通道偷看；但发牌由房主手机完成，房主仍可能看到所有底牌，无法防止房主作弊。</div>
     <div id="center">
       <div id="potLabel"><span id="potChips"></span><span>底池 <span id="potAmt" class="num">0</span></span></div>
       <div id="board"></div>
@@ -494,7 +516,8 @@
 <div id="modalWrap" class="hidden">
   <div id="modal">
     <h2>牌局规则</h2>
-    <p>九人桌无限注德州扑克，每人起始筹码 <b>60,000</b>。没坐满的位置自动有人补齐，真人输入房间号加入会顶替一个位置；真人离开后位置自动补上。</p>
+    <p>九人桌无限注德州扑克，每人起始筹码 <b>60,000</b>。没坐满的位置自动有人补齐，真人输入房间号和房间密钥加入会顶替一个位置；真人离开后位置自动补上。</p>
+    <p class="crypto-note">底牌在传输中已加密，他人无法从中转通道偷看；但发牌由房主手机完成，房主仍可能看到所有底牌，无法防止房主作弊。</p>
     <p>复活就是加筹码：L1–L4 筹码输光可<b>复活一次</b>，补到 60,000 继续打（头像旁的金色「复」标记表示还有复活机会）；<b>每人仅一次，L5 起不能再加</b>，机会用完或到了 L5 后输光就出局。L8 起每手加前注（ante = 小盲）。行动时间 30 秒，超时自动 Check 过牌 / Fold 弃牌。</p>
     <table class="blind-table" id="modalBlinds"></table>
     <p style="text-align:center;color:#e8c877;letter-spacing:3px;font-weight:700;">娱乐竞技，禁止赌博</p>
@@ -659,10 +682,10 @@ function avatarChar(name) {
 function rankLabel(r) { return RANKS[r] || String(r); }
 function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 var toastTimer = null;
-function toast(msg) {
+function toast(msg, ms) {
   var t = $("toast"); t.textContent = msg; t.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2600);
+  toastTimer = setTimeout(function () { t.classList.remove("show"); }, ms || 2600);
 }
 /* ---------- Casino chip sounds (synthesized, no audio files) ----------
    Only chips make noise: Call / Bet / Raise / Re-raise get a clear chip
@@ -982,7 +1005,18 @@ var role = null;            /* 'host' | 'guest' */
 var mySeat = -1;
 var myName = "";
 var roomCode = "";
-var peer = null, hostConn = null, guestConns = {};   /* host: guestId -> {conn, seat} */
+var roomKey = "";            /* 8-char key the host shares with friends; joining needs code + key */
+var roomHash = "";           /* first 32 hex of SHA-256(roomCode + roomKey): names the relay topics / peer id */
+var hostKeyPair = null, hostPubJwk = null;   /* host ECDH P-256 pair, made when the table is created */
+var myKeyPair = null, myPubJwk = null;       /* guest ECDH P-256 pair, made when joining */
+var sharedKey = null;        /* guest: AES-GCM key derived with the host, decrypts own hole cards */
+var hostPubStr = "";         /* guest: which host public key sharedKey was derived from */
+var roomMacKey = null;       /* HMAC key derived from code+key; authenticates relay messages, never transmitted */
+var guestLastSeq = {}, guestSeqNonce = {}, guestSeqAttempt = {};   /* host: anti-replay sequence per guest */
+var lastHostSeq = 0, lastHostFrom = "";      /* guest: anti-replay sequence for host messages */
+var guestViewQueue = Promise.resolve();  /* guest: welcome/state applied in arrival order (decrypt is async) */
+var joinAttempt = 0;         /* invalidates async work from a superseded join/create */
+var peer = null, hostConn = null, guestConns = {};   /* host: guestId -> {conn, rawSend, seat, aesKey, keyReady, queue} */
 /* Relay networking (MQTT over WebSocket via public brokers). WebRTC direct
    connections (PeerJS) often fail NAT traversal on mobile carrier networks,
    which is why friends could not join; a relay both sides dial out to works
@@ -1401,6 +1435,290 @@ function aiDecide(idx) {
   return { type: "fold" };
 }
 
+/* ---------- Hole-card encryption + room key ----------
+   Each guest's own two hole cards are encrypted with AES-GCM under a key
+   derived by ECDH (P-256) between host and that guest, applied to the view
+   object itself before transport, so both the MQTT relay and the PeerJS
+   fallback carry only ciphertext. Public state (board, stacks, bets,
+   actions) and cards revealed at showdown stay plaintext. If WebCrypto is
+   unavailable the game falls back to sending hole cards only to their
+   owner, exactly as before — joining and play never break.
+   The relay topics / peer id are named by a SHA-256 hash of room code +
+   room key, so the room number alone cannot find the table, and the key
+   itself never appears in a topic name. */
+/*CRYPTO-START*/
+function cryptoSubtle() {
+  try { return (window.crypto && window.crypto.subtle) ? window.crypto.subtle : null; }
+  catch (e) { return null; }
+}
+function makeRoomKey() {
+  var chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", out = "";   /* no 0/O/1/I/L lookalikes */
+  try {
+    if (window.crypto && window.crypto.getRandomValues) {
+      var buf = new Uint8Array(32), i = 0;
+      while (out.length < 8) {
+        window.crypto.getRandomValues(buf);
+        for (i = 0; i < buf.length && out.length < 8; i++)
+          if (buf[i] < 248) out += chars[buf[i] % chars.length];
+      }
+      return out;
+    }
+  } catch (e) { /* fall through to Math.random */ }
+  while (out.length < 8) out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
+}
+function bytesToHex(bytes) {
+  var out = "";
+  for (var i = 0; i < bytes.length; i++) out += ("0" + bytes[i].toString(16)).slice(-2);
+  return out;
+}
+/* Pure-JS SHA-256: used for the topic hash when WebCrypto is unavailable
+   (so it still matches a peer that has it) and for relay message MACs. */
+function sha256Digest(bytes) {
+  var K = [
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+  var bitLen = bytes.length * 8;
+  var paddedLen = Math.ceil((bytes.length + 9) / 64) * 64;
+  var msg = new Uint8Array(paddedLen);
+  msg.set(bytes); msg[bytes.length] = 0x80;
+  for (var li = 0; li < 4; li++) msg[paddedLen - 1 - li] = (bitLen >>> (8 * li)) & 255;
+  var w = new Array(64), t, chunk;
+  for (chunk = 0; chunk < paddedLen; chunk += 64) {
+    for (t = 0; t < 16; t++)
+      w[t] = (msg[chunk + t * 4] << 24) | (msg[chunk + t * 4 + 1] << 16) |
+             (msg[chunk + t * 4 + 2] << 8) | msg[chunk + t * 4 + 3];
+    for (t = 16; t < 64; t++) {
+      var s0 = rotr(w[t - 15], 7) ^ rotr(w[t - 15], 18) ^ (w[t - 15] >>> 3);
+      var s1 = rotr(w[t - 2], 17) ^ rotr(w[t - 2], 19) ^ (w[t - 2] >>> 10);
+      w[t] = (w[t - 16] + s0 + w[t - 7] + s1) >>> 0;
+    }
+    var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (t = 0; t < 64; t++) {
+      var S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+      var ch = (e & f) ^ (~e & g);
+      var temp1 = (h + S1 + ch + K[t] + w[t]) >>> 0;
+      var S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+      var maj = (a & b) ^ (a & c) ^ (b & c);
+      var temp2 = (S0 + maj) >>> 0;
+      h = g; g = f; f = e; e = (d + temp1) >>> 0;
+      d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+    }
+    H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+    H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+  }
+  var digest = new Uint8Array(32);
+  H.forEach(function (x, i) {
+    digest[i * 4] = (x >>> 24) & 255; digest[i * 4 + 1] = (x >>> 16) & 255;
+    digest[i * 4 + 2] = (x >>> 8) & 255; digest[i * 4 + 3] = x & 255;
+  });
+  return digest;
+}
+function sha256HexPure(str) { return bytesToHex(sha256Digest(utf8Bytes(str))); }
+/* HMAC-SHA-256 (hex) with a byte key. Relay messages carry this MAC under a
+   key derived from room code + room key, so a wildcard subscriber on the
+   public brokers can neither forge messages nor learn the room key — the
+   key itself is never transmitted. */
+function hmacHex(keyBytes, str) {
+  var key = keyBytes.length > 64 ? sha256Digest(keyBytes) : keyBytes;
+  var ipad = new Uint8Array(64), opad = new Uint8Array(64), i;
+  for (i = 0; i < 64; i++) {
+    var kb = i < key.length ? key[i] : 0;
+    ipad[i] = kb ^ 0x36; opad[i] = kb ^ 0x5c;
+  }
+  var msg = utf8Bytes(str);
+  var inner = new Uint8Array(64 + msg.length);
+  inner.set(ipad, 0); inner.set(msg, 64);
+  var innerHash = sha256Digest(inner);
+  var outer = new Uint8Array(64 + innerHash.length);
+  outer.set(opad, 0); outer.set(innerHash, 64);
+  return bytesToHex(sha256Digest(outer));
+}
+function deriveRoomMacKey(code, key) {
+  roomMacKey = sha256Digest(utf8Bytes("dzpk9-mac:" + code + ":" + key));
+}
+function macHex(str) { return roomMacKey ? hmacHex(roomMacKey, str) : ""; }
+function sealMac(obj) {
+  delete obj._mac;
+  obj._mac = macHex(JSON.stringify(obj));
+  return obj;
+}
+function verifyMac(obj) {
+  if (!obj || typeof obj._mac !== "string" || !roomMacKey) return false;
+  var mac = obj._mac;
+  delete obj._mac;
+  var expected = macHex(JSON.stringify(obj));
+  obj._mac = mac;
+  if (expected.length !== mac.length) return false;
+  var diff = 0;
+  for (var i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ mac.charCodeAt(i);
+  return diff === 0;
+}
+/* Topic / peer-id name: first 32 hex chars of SHA-256(room code + room key) */
+function roomTopicHash(code, key) {
+  var subtle = cryptoSubtle(), input = code + key;
+  if (!subtle) return Promise.resolve(sha256HexPure(input).slice(0, 32));
+  try {
+    return subtle.digest("SHA-256", utf8Bytes(input)).then(function (buf) {
+      return bytesToHex(new Uint8Array(buf)).slice(0, 32);
+    }).catch(function () { return sha256HexPure(input).slice(0, 32); });
+  } catch (e) {
+    return Promise.resolve(sha256HexPure(input).slice(0, 32));
+  }
+}
+function bytesToB64(bytes) {
+  var s = "";
+  for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s);
+}
+function b64ToBytes(b64) {
+  var s = atob(b64), bytes = new Uint8Array(s.length);
+  for (var i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
+  return bytes;
+}
+function pubJwkString(jwk) {
+  if (!jwk || typeof jwk !== "object") return "";
+  return JSON.stringify({ kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y });
+}
+/* -> {pair, pubJwk} or null when WebCrypto is unavailable / fails */
+function generateEcdh() {
+  var subtle = cryptoSubtle();
+  if (!subtle) return Promise.resolve(null);
+  try {
+    return subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveKey"])
+      .then(function (pair) {
+        return subtle.exportKey("jwk", pair.publicKey).then(function (pubJwk) {
+          return { pair: pair, pubJwk: pubJwk };
+        });
+      }).catch(function () { return null; });
+  } catch (e) { return Promise.resolve(null); }
+}
+/* -> AES-GCM CryptoKey shared with the peer, or null on any failure */
+function deriveShared(privateKey, pubJwk) {
+  var subtle = cryptoSubtle();
+  if (!subtle || !privateKey || !pubJwk ||
+      pubJwk.kty !== "EC" || pubJwk.crv !== "P-256" ||
+      typeof pubJwk.x !== "string" || typeof pubJwk.y !== "string")
+    return Promise.resolve(null);
+  try {
+    return subtle.importKey("jwk", pubJwk, { name: "ECDH", namedCurve: "P-256" }, true, [])
+      .then(function (pub) {
+        return subtle.deriveKey({ name: "ECDH", public: pub }, privateKey,
+          { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+      }).catch(function () { return null; });
+  } catch (e) { return Promise.resolve(null); }
+}
+/* -> {enc: base64(12-byte IV + ciphertext)} or null */
+function encryptHole(aesKey, hole) {
+  var subtle = cryptoSubtle();
+  if (!subtle || !aesKey) return Promise.resolve(null);
+  try {
+    var iv = new Uint8Array(12);
+    window.crypto.getRandomValues(iv);
+    return subtle.encrypt({ name: "AES-GCM", iv: iv }, aesKey, utf8Bytes(JSON.stringify(hole)))
+      .then(function (buf) {
+        var cipher = new Uint8Array(buf), joined = new Uint8Array(iv.length + cipher.length);
+        joined.set(iv, 0); joined.set(cipher, iv.length);
+        return { enc: bytesToB64(joined) };
+      }).catch(function () { return null; });
+  } catch (e) { return Promise.resolve(null); }
+}
+/* -> the two hole cards, or null when undecryptable / malformed */
+function decryptHole(aesKey, enc) {
+  var subtle = cryptoSubtle();
+  if (!subtle || !aesKey || typeof enc !== "string") return Promise.resolve(null);
+  try {
+    var joined = b64ToBytes(enc);
+    if (joined.length <= 12) return Promise.resolve(null);
+    return subtle.decrypt({ name: "AES-GCM", iv: joined.subarray(0, 12) }, aesKey, joined.subarray(12))
+      .then(function (buf) {
+        var cards = JSON.parse(utf8String(new Uint8Array(buf)));
+        var ok = Array.isArray(cards) && cards.length === 2 && cards.every(function (cd) {
+          return cd && cd.r >= 2 && cd.r <= 14 && cd.s >= 0 && cd.s <= 3;
+        });
+        return ok ? cards : null;
+      }).catch(function () { return null; });
+  } catch (e) { return Promise.resolve(null); }
+}
+/*CRYPTO-END*/
+
+/* Host: derive (or re-derive, when a guest rejoins with a new key) the
+   per-guest AES key. Sends to that guest wait on entry.keyReady, so a view
+   can never slip out in plaintext while derivation is still pending; if
+   derivation is impossible (no WebCrypto on either side) aesKey stays null
+   and the view goes out as before, hole cards only to their owner. */
+function setupGuestKey(entry, pubJwk) {
+  var pubStr = pubJwkString(pubJwk);
+  if (pubStr && pubStr === entry.pubStr && entry.aesKey) return;
+  entry.pubStr = pubStr;
+  entry.aesKey = null;
+  if (!pubStr || !hostKeyPair) { entry.keyReady = Promise.resolve(); return; }
+  entry.keyReady = deriveShared(hostKeyPair.privateKey, pubJwk).then(function (k) {
+    if (entry.pubStr === pubStr) entry.aesKey = k;
+  });
+}
+/* Encrypt this guest's own hole cards inside the view, before transport.
+   Other players' showdown-revealed cards (showCards) and all public state
+   stay plaintext; the recipient's own pair becomes a ciphertext envelope
+   whenever a shared key exists (their client decrypts it locally). */
+function prepareViewForGuest(entry, view) {
+  return (entry.keyReady || Promise.resolve()).then(function () {
+    if (!view || !view.seats || typeof view.yourSeat !== "number") return null;
+    var seat = view.seats[view.yourSeat];
+    if (!seat || !Array.isArray(seat.hole) || seat.hole.length !== 2 ||
+        !seat.hole[0] || !seat.hole[1] || !entry.aesKey) return null;
+    return encryptHole(entry.aesKey, seat.hole).then(function (env) {
+      /* On an unexpected encrypt failure, mask rather than leak plaintext */
+      seat.hole = env || [null, null];
+    });
+  }).catch(function () { /* keyReady/encrypt never reject; keep the queue alive */ });
+}
+/* Every message to a guest goes through here, whichever transport carries
+   it. View messages are queued per guest so async encryption can never
+   reorder states; other messages (chat/notice) go straight out. */
+function sendGuestMessage(gid, rawSend, obj) {
+  var entry = gid ? guestConns[gid] : null;
+  if (!obj || !obj.view || !entry) {
+    try { rawSend(obj); } catch (e) { /* gone */ }
+    return;
+  }
+  entry.queue = (entry.queue || Promise.resolve()).then(function () {
+    if (guestConns[gid] !== entry) return null;   /* left meanwhile: drop */
+    return prepareViewForGuest(entry, obj.view).then(function () {
+      if (guestConns[gid] !== entry) return;
+      try { (entry.rawSend || rawSend)(obj); } catch (e) { /* gone */ }
+    });
+  }).catch(function () { /* keep the queue alive */ });
+}
+function makeGuestConn(gid, rawSend) {
+  var conn = { peer: gid, _rawSend: rawSend };
+  conn.send = function (obj) { sendGuestMessage(conn.peer, conn._rawSend, obj); };
+  return conn;
+}
+/* Guest: decrypt own hole cards in a received view.
+   -> true when the view is renderable, false when it must be ignored
+   (encrypted but our key is not ready yet, or undecryptable). */
+function decryptViewIfNeeded(view) {
+  if (!view || !view.seats || typeof view.yourSeat !== "number" || !view.seats[view.yourSeat])
+    return Promise.resolve(false);
+  var seat = view.seats[view.yourSeat], hole = seat.hole;
+  if (!hole || Array.isArray(hole) || !hole.enc) return Promise.resolve(true);
+  if (!sharedKey) return Promise.resolve(false);
+  return decryptHole(sharedKey, hole.enc).then(function (cards) {
+    if (!cards) return false;
+    seat.hole = cards;
+    return true;
+  });
+}
+
 /* ---------- View / networking ---------- */
 function buildView(forSeat) {
   return {
@@ -1458,13 +1776,35 @@ function showBubble(seatIdx, text, cls) {
 /* Host: guest join / leave. A guest is keyed by a stable guestId, whichever
    transport (relay or PeerJS) they arrived on, so retries and transport
    switches never take two seats. */
-function handleJoin(conn, name, gid) {
+function welcomeMsg(seatIdx) {
+  /* proof binds the host public key to knowledge of the room key, so a
+     guest never derives a shared key with an impostor host */
+  return { type: "welcome", seat: seatIdx, view: buildView(seatIdx), hostPub: hostPubJwk,
+           proof: macHex("welcome:" + seatIdx + ":" + pubJwkString(hostPubJwk)) };
+}
+function handleJoin(conn, name, gid, joinMsg) {
   gid = gid || conn.peer;
+  /* Joining needs the room key as well as the room number, proven by the
+     message MAC (relay) or join proof (PeerJS) — the key itself is never
+     transmitted. A wrong key normally cannot even find this table (topics
+     are hashed from code + key), but reject explicitly if a join reaches
+     us anyway. */
+  if (!joinMsg || !joinMsg._authOk) {
+    try { conn.send({ type: "wrongKey", nonce: joinMsg && joinMsg.nonce }); } catch (e) {}
+    return;
+  }
   var existing = guestConns[gid];
   if (existing) {
+    /* An established seat's ECDH key cannot be swapped by a rejoin: that is
+       how an observer would steal the seat's hole cards. The real guest
+       keeps the same key pair across retries, so this never blocks them. */
+    var newPubStr = pubJwkString(joinMsg.pub);
+    if (existing.pubStr && newPubStr !== existing.pubStr) return;
     existing.conn = conn;
+    existing.rawSend = conn._rawSend;
     guestLastSeen[gid] = Date.now();
-    try { conn.send({ type: "welcome", seat: existing.seat, view: buildView(existing.seat) }); } catch (e) {}
+    setupGuestKey(existing, joinMsg.pub);
+    try { conn.send(welcomeMsg(existing.seat)); } catch (e) {}
     return;
   }
   var seatIdx = -1;
@@ -1485,9 +1825,11 @@ function handleJoin(conn, name, gid) {
       if (p) { x.name = p[0]; x.hue = p[1]; used.push(p[0]); }
     }
   });
-  guestConns[gid] = { conn: conn, seat: seatIdx, gid: gid };
+  guestConns[gid] = { conn: conn, rawSend: conn._rawSend, seat: seatIdx, gid: gid,
+                      aesKey: null, pubStr: "", keyReady: Promise.resolve(), queue: Promise.resolve() };
   guestLastSeen[gid] = Date.now();
-  try { conn.send({ type: "welcome", seat: seatIdx, view: buildView(seatIdx) }); } catch (e) {}
+  setupGuestKey(guestConns[gid], joinMsg.pub);
+  try { conn.send(welcomeMsg(seatIdx)); } catch (e) {}
   toast(name + " 加入了牌桌");
   Object.keys(guestConns).forEach(function (pid) {
     if (pid !== gid) try { guestConns[pid].conn.send({ type: "notice", text: name + " 加入了牌桌" }); } catch (e) {}
@@ -1535,8 +1877,9 @@ function handleLeave(gid) {
    networks). Host and guest connect to ALL brokers at once and every
    message is published to all of them, deduped by message id on receipt:
    any single broker being reachable from both phones is enough, and a
-   broker dropping mid-game is invisible. Topics are scoped by room code;
-   each guest's state (with their hole cards) goes only to their own topic.
+   broker dropping mid-game is invisible. Topics are scoped by the SHA-256
+   hash of room code + room key (never the bare code or key); each guest's
+   state goes only to their own topic, with their hole cards encrypted.
    The MQTT client below is a minimal in-page implementation, so the game
    stays a single self-contained index.html with no CDN dependency. */
 var MQTT_BROKERS = [
@@ -1701,12 +2044,13 @@ function mqttClient(url, opts) {
   connect();
   return c;
 }
-function netStart(code, isHost, myId, willObj) {
+function netStart(topicHash, isHost, myId, willObj) {
   if (net) netClose();
-  var prefix = "dzpk9/v2/" + code + "/";
+  var prefix = "dzpk9/v2/" + topicHash + "/";
   var topics = isHost ? [prefix + "h"] : [prefix + "g/" + myId, prefix + "all"];
-  net = { code: code, isHost: isHost, myId: myId, prefix: prefix, clients: [],
-          connectedCount: 0, seen: {}, seenQueue: [], midSeq: 0, heartbeat: null };
+  net = { topicHash: topicHash, isHost: isHost, myId: myId, prefix: prefix, clients: [],
+          connectedCount: 0, seen: {}, seenQueue: [], midSeq: 0, seq: 0, heartbeat: null };
+  if (willObj) sealMac(willObj);   /* the broker-published will is authenticated too */
   var session = net;
   MQTT_BROKERS.forEach(function (url, i) {
     var client = mqttClient(url, {
@@ -1740,6 +2084,8 @@ function netPublish(topic, obj) {
   if (!net) return false;
   obj._mid = net.myId + "-" + (++net.midSeq) + "-" + Math.floor(Math.random() * 1e9).toString(36);
   obj._from = net.myId;
+  obj._seq = ++net.seq;
+  sealMac(obj);   /* authenticate with the room-key-derived MAC; key never sent */
   var str = JSON.stringify(obj), sent = 0;
   net.clients.forEach(function (c) { if (c.publish(topic, str)) sent++; });
   return sent > 0;
@@ -1756,6 +2102,39 @@ function netOnMessage(topic, payload) {
       net.seenQueue.splice(0, 200).forEach(function (k) { delete net.seen[k]; });
     }
   }
+  /* Authenticate: only holders of the room key can produce a valid MAC, so
+     a wildcard subscriber on the public brokers cannot forge joins,
+     actions or state. wrongKey is exempt (a guest with the wrong key
+     cannot verify our MAC; it is guarded by the join nonce instead). */
+  if (msg.type !== "wrongKey" && !verifyMac(msg)) {
+    if (net.isHost && msg.type === "join" && msg._from) {
+      var gid = String(msg._from).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32);
+      if (gid) netPublish(net.prefix + "g/" + gid, { type: "wrongKey", nonce: msg.nonce });
+    }
+    return;
+  }
+  /* Anti-replay: per-sender sequence numbers (hostGone will / wrongKey exempt) */
+  if (typeof msg._seq === "number" && msg.type !== "hostGone" && msg.type !== "wrongKey") {
+    if (net.isHost) {
+      var from = String(msg._from || "");
+      var attempt = typeof msg._attempt === "number" ? msg._attempt
+        : (typeof msg.attempt === "number" ? msg.attempt : null);
+      if (attempt !== null && guestSeqAttempt[from] !== undefined && attempt < guestSeqAttempt[from])
+        return;   /* straggler from a superseded join attempt */
+      if (msg.type === "join" && msg.nonce && guestSeqNonce[from] !== msg.nonce) {
+        guestSeqNonce[from] = msg.nonce;   /* a fresh join attempt restarts its sequence */
+        if (attempt !== null) guestSeqAttempt[from] = attempt;
+        guestLastSeq[from] = 0;
+      }
+      if (msg._seq <= (guestLastSeq[from] || 0)) return;
+      guestLastSeq[from] = msg._seq;
+    } else {
+      if (msg._from !== lastHostFrom) { lastHostFrom = msg._from; lastHostSeq = 0; }
+      if (msg._seq <= lastHostSeq) return;
+      lastHostSeq = msg._seq;
+    }
+  }
+  if (msg.type === "join") msg._authOk = true;   /* MAC verified above */
   if (net.isHost) hostOnGuestMessage(msg); else guestOnHostMessage(msg);
 }
 function onNetStatus() {
@@ -1764,17 +2143,20 @@ function onNetStatus() {
 }
 function updateRoomChip() {
   if (!roomCode) return;
-  $("roomCode").textContent = (net && net.connectedCount > 0) || !role
-    ? roomCode : roomCode + " 连接中";
+  $("roomCode").textContent = roomCode;
+  $("roomKey").textContent = roomKey;
+  $("roomKeyLabel").classList.toggle("hidden", !roomKey);
+  var connecting = !!role && !(net && net.connectedCount > 0);
+  $("roomConn").classList.toggle("hidden", !connecting);
 }
 function mqttConnWrapper(gid) {
-  return { peer: gid, send: function (obj) {
+  return makeGuestConn(gid, function (obj) {
     if (net && net.isHost) netPublish(net.prefix + "g/" + gid, obj);
-  } };
+  });
 }
-function hostNetSetup(code) {
+function hostNetSetup(topicHash) {
   var hostId = randomId();
-  netStart(code, true, hostId, { type: "hostGone", _from: hostId, _mid: hostId + "-will" });
+  netStart(topicHash, true, hostId, { type: "hostGone", _from: hostId, _mid: hostId + "-will" });
   net.heartbeat = setInterval(function () {
     if (!net || !net.isHost) return;
     netPublish(net.prefix + "all", { type: "hostAlive" });
@@ -1791,12 +2173,15 @@ function hostNetSetup(code) {
 }
 function hostOnGuestMessage(msg) {
   if (!S || !msg._from) return;
-  var gid = String(msg._from).slice(0, 32);
+  var gid = String(msg._from).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32);
   guestLastSeen[gid] = Date.now();
   var entry = guestConns[gid];
-  if (entry && msg.type !== "leave") entry.conn = mqttConnWrapper(gid);   /* latest transport wins */
+  if (entry && msg.type !== "leave" && msg.type !== "join") {
+    entry.conn = mqttConnWrapper(gid);   /* latest transport wins */
+    entry.rawSend = entry.conn._rawSend;
+  }
   if (msg.type === "join") {
-    handleJoin(mqttConnWrapper(gid), String(msg.name || "玩家").slice(0, 8), gid);
+    handleJoin(mqttConnWrapper(gid), String(msg.name || "玩家").slice(0, 8), gid, msg);
   } else if (msg.type === "action") {
     if (entry) applyAction(entry.seat, msg.action, msg.amount);
     else mqttConnWrapper(gid).send({ type: "needRejoin" });
@@ -1816,13 +2201,16 @@ function hostOnGuestMessage(msg) {
 
 /* Guest side */
 function guestSend(obj) {
+  if (joinState) { obj._attempt = joinState.attempt; }
   if (joinedVia === "mqtt" && net && net.connectedCount > 0) { netPublish(net.prefix + "h", obj); return; }
   if (hostConn && hostConn.open) { try { hostConn.send(obj); return; } catch (e) {} }
   if (net) { netPublish(net.prefix + "h", obj); return; }
   if (hostConn) { try { hostConn.send(obj); } catch (e) {} }
 }
 function publishJoin() {
-  if (net && joinState) netPublish(net.prefix + "h", { type: "join", name: joinState.name });
+  /* No room key in the message: the relay MAC (keyed by code+key) is the proof */
+  if (net && joinState) netPublish(net.prefix + "h",
+    { type: "join", name: joinState.name, pub: myPubJwk, nonce: joinState.nonce, attempt: joinState.attempt });
 }
 function setJoinStatus(text, bad, showRetry) {
   var el = $("joinStatus");
@@ -1857,13 +2245,13 @@ function onJoinTimeout() {
     msg = "连不上中转通道：检查网络，切换 WiFi / 手机流量后再点重新连接。后台仍在自动重试，连上会自动入座。";
   else if (!joinState.hostSeen)
     msg = "已连上中转通道，但房主没有回应：确认房间号 " + joinState.code +
-      " 无误、房主页面还开着、房主已更新到最新版。后台仍在自动重试，也可以点重新连接。";
+      " 和房间密钥无误、房主页面还开着、房主已更新到最新版。后台仍在自动重试，也可以点重新连接。";
   else
     msg = "房主在线但入座没完成，点重新连接试试。后台仍在自动重试。";
   setJoinStatus(msg, true, true);
   toast("连接超时，可点重新连接");
 }
-function startJoin(name, code) {
+function startJoin(name, code, key) {
   if (net) netClose();
   if (peer) { try { peer.destroy(); } catch (e) {} peer = null; hostConn = null; }
   if (joinState) {
@@ -1873,49 +2261,64 @@ function startJoin(name, code) {
     clearTimeout(joinState.hostGoneFinal);
   }
   joinedVia = "";
+  var attempt = ++joinAttempt;
+  sharedKey = null; hostPubStr = "";
+  /* Keep the same ECDH key pair across retries: the host will not swap an
+     established seat's key, which is what stops seat impersonation. */
+  guestViewQueue = Promise.resolve();
+  lastHostSeq = 0; lastHostFrom = "";
+  deriveRoomMacKey(code, key);
   if (!myGuestId) myGuestId = randomId();   /* stable across retries: never two seats */
-  joinState = { name: name, code: code, joined: false, hostSeen: false, timedOut: false,
+  joinState = { name: name, code: code, key: key, nonce: randomId(), attempt: attempt, joined: false, hostSeen: false, timedOut: false,
                 deadline: Date.now() + 30000, repeatTimer: null, countTimer: null,
                 timeoutTimer: null, pingTimer: null, hostGoneTimer: null, hostGoneFinal: null };
-  role = "guest"; roomCode = code; myName = name;
+  role = "guest"; roomCode = code; roomKey = key; roomHash = ""; myName = name;
   $("btnJoin").disabled = true;
   $("btnJoin").textContent = "连接中…";
   setJoinStatus("正在连接牌桌…", false, false);
-  netStart(code, false, myGuestId, null);
-  publishJoin();
   joinState.repeatTimer = setInterval(function () {
     if (joinState && !joinState.joined) publishJoin();   /* auto-retry until seated */
   }, 3000);
   joinState.countTimer = setInterval(refreshJoinStatus, 1000);
   joinState.timeoutTimer = setTimeout(onJoinTimeout, 30000);
-  startPeerJoin(name, code);   /* optional direct fallback in parallel */
   refreshJoinStatus();
+  /* Derive the hashed topic name and make this guest's ECDH key pair, then
+     connect. Both fall back gracefully without WebCrypto (pure-JS hash,
+     no key pair -> hole cards sent only to their owner as before). */
+  Promise.all([roomTopicHash(code, key), myKeyPair ? Promise.resolve(null) : generateEcdh()]).then(function (res) {
+    if (attempt !== joinAttempt || !joinState || role !== "guest") return;
+    roomHash = res[0];
+    if (res[1]) { myKeyPair = res[1].pair; myPubJwk = res[1].pubJwk; }
+    netStart(roomHash, false, myGuestId, null);
+    publishJoin();
+    startPeerJoin(name, roomHash);   /* optional direct fallback in parallel */
+    refreshJoinStatus();
+  }).catch(function () { /* hash/keygen fall back internally; nothing to do */ });
 }
-function startPeerJoin(name, code) {
+function startPeerJoin(name, topicHash) {
   if (typeof Peer === "undefined") return;
   var myPeer;
   try { myPeer = new Peer(); } catch (e) { return; }
   peer = myPeer;
   myPeer.on("open", function () {
     if (peer !== myPeer) return;
-    hostConn = myPeer.connect("dzpk9-" + code.toLowerCase(), { reliable: true });
-    hostConn.on("open", function () {
-      try { hostConn.send({ type: "join", name: name, gid: myGuestId }); } catch (e) {}
-    });
+    hostConn = myPeer.connect("dzpk9-" + topicHash, { reliable: true });
+    function sendPeerJoin() {
+      try {
+        var nonce = joinState && joinState.nonce;
+        hostConn.send({ type: "join", name: name, gid: myGuestId, pub: myPubJwk, nonce: nonce,
+                        attempt: joinState && joinState.attempt,
+                        proof: macHex("join:" + myGuestId + ":" + nonce + ":" + pubJwkString(myPubJwk)) });
+      } catch (e) {}
+    }
+    hostConn.on("open", sendPeerJoin);
     hostConn.on("data", function (msg) {
       if (!msg) return;
-      if (msg.type === "welcome") guestOnWelcome(msg.seat, msg.view, "peer");
-      else if (msg.type === "state") {
-        if (joinedVia !== "peer") return;
-        V = msg.view; mySeat = V.yourSeat; viewReceivedAt = Date.now();
-        cancelHostGone(); render();
-      }
+      if (msg.type === "welcome" || msg.type === "state") guestQueueView(msg, "peer");
       else if (msg.type === "chat") showBubble(msg.seat, msg.text, "chat");
       else if (msg.type === "notice") toast(msg.text);
-      else if (msg.type === "full") guestOnHostMessage(msg);
-      else if (msg.type === "needRejoin" && joinedVia === "peer") {
-        try { hostConn.send({ type: "join", name: name, gid: myGuestId }); } catch (e) {}
-      }
+      else if (msg.type === "full" || msg.type === "wrongKey") guestOnHostMessage(msg);
+      else if (msg.type === "needRejoin" && joinedVia === "peer") sendPeerJoin();
     });
     hostConn.on("close", function () {
       if (joinedVia === "peer" && joinState && joinState.joined) onHostGone(false);
@@ -1923,6 +2326,57 @@ function startPeerJoin(name, code) {
     hostConn.on("error", function () {});
   });
   myPeer.on("error", function () { /* relay is primary; direct failure is expected on some networks */ });
+}
+/* Welcome/state arrive with own hole cards encrypted; decrypt before
+   rendering, in arrival order so async decryption cannot reorder states.
+   A state that arrives before our shared key is ready is ignored — the
+   welcome derives the key, then we sync for a fresh decryptable state. */
+function guestQueueView(msg, via) {
+  var attempt = joinAttempt;
+  guestViewQueue = guestViewQueue.then(function () {
+    if (attempt !== joinAttempt || role !== "guest") return null;
+    if (msg.type === "welcome") {
+      if (joinedVia === "mqtt" && via === "peer") return null;   /* relay already won */
+      /* Only a host who knows the room key can produce this proof */
+      if (msg.proof !== macHex("welcome:" + msg.seat + ":" + pubJwkString(msg.hostPub))) return null;
+      var derive = Promise.resolve(true);
+      if (myKeyPair && msg.hostPub) {
+        var pubStr = pubJwkString(msg.hostPub);
+        if (!sharedKey || pubStr !== hostPubStr) {
+          derive = deriveShared(myKeyPair.privateKey, msg.hostPub).then(function (k) {
+            if (!k) return false;
+            sharedKey = k; hostPubStr = pubStr;
+            return true;
+          });
+        }
+      }
+      return derive.then(function (ok) {
+        if (!ok || attempt !== joinAttempt) return null;   /* repeat join will re-welcome */
+        return decryptViewIfNeeded(msg.view).then(function (renderable) {
+          if (renderable && attempt === joinAttempt) guestOnWelcome(msg.seat, msg.view, via);
+        });
+      });
+    }
+    /* state */
+    if (via === "mqtt" && joinedVia && joinedVia !== "mqtt") return null;
+    if (via === "peer" && joinedVia !== "peer") return null;
+    return decryptViewIfNeeded(msg.view).then(function (renderable) {
+      if (!renderable || attempt !== joinAttempt) return;   /* key not ready: ignore, sync/next broadcast covers us */
+      V = msg.view; mySeat = V.yourSeat; viewReceivedAt = Date.now();
+      if (joinState) joinState.joined = true;
+      cancelHostGone();
+      render();
+    });
+  }).catch(function () { /* keep the queue alive */ });
+}
+function guestOnWrongKey(msg) {
+  if (!joinState || joinState.joined) return;
+  if (msg.nonce && joinState.nonce && msg.nonce !== joinState.nonce) return;   /* stale attempt */
+  stopJoinRepeat();
+  $("btnJoin").disabled = false;
+  $("btnJoin").textContent = "加入房间";
+  setJoinStatus("房间密钥不对，请向房主确认", true, true);
+  $("keyInput").focus();
 }
 function guestOnWelcome(seat, view, via) {
   if (joinedVia === "mqtt" && via === "peer") return;   /* relay already won */
@@ -1943,6 +2397,7 @@ function guestOnWelcome(seat, view, via) {
     peer = null; hostConn = null;
   }
   startGuestPing();
+  guestSend({ type: "sync" });   /* fresh state now that our key is derived */
   if (first) toast("已加入牌桌，下一手开始参战");
 }
 function startGuestPing() {
@@ -1988,14 +2443,10 @@ function guestOnHostMessage(msg) {
     cancelHostGone();
   } else if (msg.type === "hostGone") {
     onHostGone(!!msg.explicit);
-  } else if (msg.type === "welcome") {
-    guestOnWelcome(msg.seat, msg.view, "mqtt");
-  } else if (msg.type === "state") {
-    if (joinedVia && joinedVia !== "mqtt") return;
-    V = msg.view; mySeat = V.yourSeat; viewReceivedAt = Date.now();
-    if (joinState) joinState.joined = true;
-    cancelHostGone();
-    render();
+  } else if (msg.type === "welcome" || msg.type === "state") {
+    guestQueueView(msg, "mqtt");
+  } else if (msg.type === "wrongKey") {
+    guestOnWrongKey(msg);
   } else if (msg.type === "chat") {
     showBubble(msg.seat, msg.text, "chat");
   } else if (msg.type === "notice") {
@@ -2012,35 +2463,43 @@ function guestOnHostMessage(msg) {
   }
 }
 
-/* Optional PeerJS direct fallback for the host (older cached pages can
-   still join this way; new guests use the relay above). */
-function hostPeerSetup(code) {
+/* Optional PeerJS direct fallback for the host. The peer id is the same
+   code+key hash as the relay topics, and joins/welcomes go through the
+   same room-key check and hole-card encryption as the relay path. */
+function hostPeerSetup(topicHash) {
   if (typeof Peer === "undefined") return;
-  try { peer = new Peer("dzpk9-" + code.toLowerCase()); } catch (e) { return; }
+  try { peer = new Peer("dzpk9-" + topicHash); } catch (e) { return; }
   peer.on("connection", function (conn) {
     conn.on("data", function (msg) {
       if (!msg) return;
       if (msg.type === "join") {
-        var gid = String(msg.gid || conn.peer).slice(0, 32);
-        conn._gid = gid;
+        var gid = String(msg.gid || conn.peer).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32);
+        conn._wrapped = makeGuestConn(gid, function (obj) { try { conn.send(obj); } catch (e) {} });
+        /* Proof of room-key knowledge; the key itself is never sent. Only a
+           proven join may claim the guest id for later messages. */
+        msg._authOk = msg.proof === macHex("join:" + gid + ":" + msg.nonce + ":" + pubJwkString(msg.pub));
+        if (msg._authOk) conn._gid = gid;
         guestLastSeen[gid] = Date.now();
-        handleJoin(conn, String(msg.name || "玩家").slice(0, 8), gid);
+        handleJoin(conn._wrapped, String(msg.name || "玩家").slice(0, 8), gid, msg);
         return;
       }
       var gid2 = conn._gid || conn.peer;
       var entry = guestConns[gid2];
-      if (entry) { entry.conn = conn; guestLastSeen[gid2] = Date.now(); }
+      if (entry && conn._wrapped) {
+        entry.conn = conn._wrapped; entry.rawSend = conn._wrapped._rawSend;
+        guestLastSeen[gid2] = Date.now();
+      }
       if (msg.type === "action") { if (entry) applyAction(entry.seat, msg.action, msg.amount); }
       else if (msg.type === "nextHand") { if (entry && S.phase === "showdown") startHand(); }
       else if (msg.type === "chat") { if (entry) sendChat(entry.seat, String(msg.text || "").slice(0, 30)); }
       else if (msg.type === "ping") { if (!entry) try { conn.send({ type: "needRejoin" }); } catch (e) {} }
-      else if (msg.type === "sync") { if (entry) try { conn.send({ type: "state", view: buildView(entry.seat) }); } catch (e) {} }
-      else if (msg.type === "leave") { if (entry && entry.conn === conn) handleLeave(gid2); }
+      else if (msg.type === "sync") { if (entry) try { entry.conn.send({ type: "state", view: buildView(entry.seat) }); } catch (e) {} }
+      else if (msg.type === "leave") { if (entry && entry.conn === conn._wrapped) handleLeave(gid2); }
     });
     function gone() {
       var gid3 = conn._gid || conn.peer;
       var e = guestConns[gid3];
-      if (e && e.conn === conn) handleLeave(gid3);   /* only if this transport is the live one */
+      if (e && e.conn === conn._wrapped) handleLeave(gid3);   /* only if this transport is the live one */
     }
     conn.on("close", gone);
     conn.on("error", gone);
@@ -2434,10 +2893,11 @@ $("btnSound").addEventListener("click", function () {
 });
 $("roomChip").addEventListener("click", function () {
   if (!roomCode) return;
+  var text = "房间号 " + roomCode + "，密钥 " + roomKey;
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(roomCode).then(function () { toast("房间号 " + roomCode + " 已复制，发给好友吧"); },
-      function () { toast("房间号：" + roomCode); });
-  } else toast("房间号：" + roomCode);
+    navigator.clipboard.writeText(text).then(function () { toast("房间号和密钥已复制，发给好友吧"); },
+      function () { toast(text); });
+  } else toast(text);
 });
 function enterGame() {
   $("lobby").classList.add("hidden");
@@ -2453,30 +2913,50 @@ $("btnCreate").addEventListener("click", function () {
   if (net) netClose();
   if (peer) { try { peer.destroy(); } catch (e) {} peer = null; hostConn = null; }
   if (joinState) { stopJoinRepeat(); clearInterval(joinState.pingTimer); joinState = null; }
+  joinAttempt++;   /* invalidate any in-flight guest join */
   joinedVia = "";
+  guestConns = {}; guestLastSeen = {};
+  guestLastSeq = {}; guestSeqNonce = {}; guestSeqAttempt = {};
+  sharedKey = null; hostPubStr = ""; myKeyPair = null; myPubJwk = null;
+  hostKeyPair = null; hostPubJwk = null;
   myName = name; role = "host"; mySeat = 0;
   roomCode = makeCode();
+  roomKey = makeRoomKey();
+  roomHash = "";
+  deriveRoomMacKey(roomCode, roomKey);
   S = newGame(name);
   enterGame();
-  $("roomCode").textContent = roomCode + " 连接中";
-  hostNetSetup(roomCode);      /* relay channel: friends join through this */
-  hostPeerSetup(roomCode);     /* optional direct fallback */
+  updateRoomChip();
   broadcast();
-  toast("房间号 " + roomCode + "，告诉好友输入即可加入");
+  toast("房间号 " + roomCode + "，密钥 " + roomKey + "，告诉好友输入即可加入", 4500);
   schedule(startHand, 1600);
+  /* Make the host ECDH key pair and derive the hashed topic name, then open
+     the channels — friends can only find the table once both are ready. */
+  var code = roomCode, key = roomKey;
+  Promise.all([roomTopicHash(code, key), generateEcdh()]).then(function (res) {
+    if (role !== "host" || roomCode !== code || roomKey !== key) return;
+    roomHash = res[0];
+    if (res[1]) { hostKeyPair = res[1].pair; hostPubJwk = res[1].pubJwk; }
+    hostNetSetup(roomHash);      /* relay channel: friends join through this */
+    hostPeerSetup(roomHash);     /* optional direct fallback */
+  }).catch(function () { /* hash/keygen fall back internally; nothing to do */ });
 });
 $("btnJoin").addEventListener("click", function () {
   var name = readName(); if (!name) return;
   var code = $("codeInput").value.trim().toUpperCase();
   if (code.length < 4) { toast("输入好友给你的房间号"); $("codeInput").focus(); return; }
-  startJoin(name, code);
+  var key = $("keyInput").value.trim().toUpperCase();
+  if (key.length !== 8) { toast("输入好友给你的房间密钥"); $("keyInput").focus(); return; }
+  startJoin(name, code, key);
 });
 $("btnRetryJoin").addEventListener("click", function () {
   var name = $("nameInput").value.trim().slice(0, 8) || (joinState && joinState.name);
   var code = $("codeInput").value.trim().toUpperCase() || (joinState && joinState.code);
+  var key = $("keyInput").value.trim().toUpperCase() || (joinState && joinState.key);
   if (!name) { toast("先输一个名字"); $("nameInput").focus(); return; }
   if (!code || code.length < 4) { toast("输入好友给你的房间号"); $("codeInput").focus(); return; }
-  startJoin(name, code);
+  if (!key || key.length !== 8) { toast("输入好友给你的房间密钥"); $("keyInput").focus(); return; }
+  startJoin(name, code, key);
 });
 /* Leave needs a second confirmation so a stray tap can't end the game */
 $("btnLeave").addEventListener("click", function () {
@@ -2535,6 +3015,7 @@ $("btnRestart").addEventListener("click", function () {
 });
 $("nameInput").addEventListener("keydown", function (e) { if (e.key === "Enter") $("btnCreate").click(); });
 $("codeInput").addEventListener("keydown", function (e) { if (e.key === "Enter") $("btnJoin").click(); });
+$("keyInput").addEventListener("keydown", function (e) { if (e.key === "Enter") $("btnJoin").click(); });
 window.addEventListener("resize", function () { if (V) render(); });
 </script>
 </body>
