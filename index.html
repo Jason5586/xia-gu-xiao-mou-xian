@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- 德州扑克九人桌 v19 · 2026-12-28 -->
+<!-- 德州扑克九人桌 v20 · 2026-12-28 -->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
@@ -161,8 +161,12 @@
   #center {
     position: absolute; left: 50%; top: 42%; transform: translate(-50%,-50%); z-index: 6;
     display: flex; flex-direction: column; align-items: center; gap: 7px; width: 92%;
+    /* The centre box spans most of the table width; without this its empty
+       area sits over the side seats and swallows their taps. Only the board
+       cards themselves (tap to zoom) take clicks. */
+    pointer-events: none;
   }
-  #board .card[data-idx] { cursor: pointer; }
+  #board .card[data-idx] { cursor: pointer; pointer-events: auto; }
   #potLabel {
     display: flex; align-items: center; gap: 8px; padding: 4px 14px 4px 6px; border-radius: 999px;
     background: rgba(0,0,0,.42); border: 1px solid rgba(216,178,92,.45);
@@ -258,7 +262,12 @@
   /* ---------- Seats ---------- */
   .seat {
     position: absolute; z-index: 5; width: 78px; transform: translate(-50%,-50%) translateZ(0);
-    display: flex; flex-direction: column; align-items: center; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center;
+    /* Seats MUST receive taps: the host taps another player's seat to open
+       the grant-chips / kick dialog. (This was pointer-events:none, which
+       silently ate every avatar tap.) */
+    pointer-events: auto; cursor: pointer; touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
   /* Fixed-height slot: cards appearing / being revealed must not change the
      seat's height, or the whole seat (translate -50%,-50%) jumps. */
@@ -478,6 +487,15 @@
     width: 100%; margin-top: 12px; padding: 11px; border-radius: 12px; font-size: 14.5px; font-weight: 700;
     background: rgba(180,50,35,.25); color: #ffb59a; border: 1px solid rgba(255,140,110,.55);
   }
+  #btnKick:disabled { opacity: .45; cursor: default; }
+  #grantBox .confirm-row button {
+    flex: 1; padding: 13px 6px; border-radius: 12px; font-size: 16px; font-weight: 800; letter-spacing: 1px;
+    color: #eaf3e6; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.25);
+  }
+  #grantBox #btnGrantNext, #grantBox #btnGrantConfirm {
+    color: #2a1d05; background: linear-gradient(180deg, #f2d488, #d8ab4e 55%, #b98a34); border: none;
+  }
+  #grantBox #btnKickConfirm { color: #fff; background: linear-gradient(180deg, #b44a4a, #8e3232); border: none; }
   #kickConfirmText { font-size: 16.5px; line-height: 1.6; color: #f3efe4; margin: 6px 0 18px; text-align: center; }
   #grantConfirmText { font-size: 16.5px; line-height: 1.6; color: #f3efe4; margin: 6px 0 18px; }
   #historyBox {
@@ -599,7 +617,7 @@
 <div id="lobby">
   <div class="lobby-suits">♠ ♥ ♣ ♦</div>
   <h1>德州扑克</h1>
-  <div class="lobby-sub">九 人 桌 · <b>娱乐竞技，禁止赌博</b> · v19</div>
+  <div class="lobby-sub">九 人 桌 · <b>娱乐竞技，禁止赌博</b> · v20</div>
 
   <div class="panel">
     <label for="nameInput">你的名字（牌桌上显示这个名字）</label>
@@ -3836,6 +3854,8 @@ function buildTableDOM() {
     var seat = document.createElement("div");
     seat.className = "seat" + (rel === 4 || rel === 5 ? " top-seat" : "");
     seat.setAttribute("data-seat", ((mySeat >= 0 ? mySeat : 0) + rel) % 9);
+    seat.setAttribute("role", "button");
+    seat.title = "点座位：房主管理（发筹码 / 踢人）";
     seat.style.left = pos.x + "%"; seat.style.top = pos.y + "%";
     seat.innerHTML =
       '<div class="bubble off"></div>' +
@@ -3846,9 +3866,10 @@ function buildTableDOM() {
       '<div class="turn-bar"><i></i></div>' +
       '<div class="seat-extra"><div class="hand-name"></div><div class="win-amt num"></div></div>';
     seat.addEventListener("click", function (e) {
-      if (role !== "host" || !S) return;
       var idx = +e.currentTarget.getAttribute("data-seat");
-      if (idx !== mySeat) openGrant(idx);
+      if (role !== "host" || !S) { toast("只有房主能发筹码 / 踢人"); return; }
+      if (idx === mySeat) { toast("这是你自己的座位，点其他玩家座位可发筹码 / 踢人"); return; }
+      openGrant(idx);
     });
     seatsBox.appendChild(seat);
     var mini = seat.querySelector(".mini-cards");
@@ -3966,6 +3987,8 @@ function render() {
     setVis(ref.dealer, V.dealer === idx && V.phase !== "waiting");
     setVis(ref.rebuy, V.level < 4 && !s.rebuyUsed && !s.eliminated);
     setText(ref.nm, s.name + (isHero ? "（我）" : ""));
+    var seatLabel = s.name + (isHero ? "（我）" : "") + "的座位，筹码 " + fmt(s.stack);
+    if (ref._seatLabel !== seatLabel) { ref._seatLabel = seatLabel; ref.root.setAttribute("aria-label", seatLabel); }
     setText(ref.stk, s.eliminated ? "已出局" : s.offline ? "断线 " + clockText(s.offlineMsLeft || 0) : s.allIn ? "ALL IN" : fmt(s.stack));
     ref.stk.title = s.offline ? "座位保留中，筹码 " + fmt(s.stack) : "";
     ref.stk.classList.toggle("allin", !!s.allIn);
@@ -4543,13 +4566,16 @@ function openGrant(idx) {
   if (role !== "host" || !S || !S.seats[idx]) return;
   grantSeat = idx;
   var seat = S.seats[idx];
-  $("grantTitle").textContent = seat.name + " · 筹码 " + fmt(seat.stack);
+  $("grantTitle").textContent = "房主管理 · " + seat.name + " · 筹码 " + fmt(seat.stack);
   $("grantStep1").classList.remove("hidden");
   $("grantStep2").classList.add("hidden");
   $("kickStep").classList.add("hidden");
-  /* Only the host can kick, and only a seated human guest. */
-  $("btnKick").classList.toggle("hidden",
-    !(seat.peerId && seat.peerId !== "host" && guestConns[seat.peerId]));
+  /* Only the host can kick, and only a seated human guest. The button stays
+     visible for AI seats but disabled, so its absence is never a mystery. */
+  var kickable = !!(seat.peerId && seat.peerId !== "host" && guestConns[seat.peerId]);
+  $("btnKick").classList.remove("hidden");
+  $("btnKick").disabled = !kickable;
+  $("btnKick").textContent = kickable ? "踢出牌桌" : "踢出牌桌（真人玩家才能踢）";
   $("grantWrap").classList.remove("hidden");
 }
 function closeGrant() { $("grantWrap").classList.add("hidden"); grantSeat = -1; }
