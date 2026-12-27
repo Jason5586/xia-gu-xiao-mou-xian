@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- 德州扑克九人桌 v18 · 2026-12-28 -->
+<!-- 德州扑克九人桌 v19 · 2026-12-28 -->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
@@ -18,9 +18,13 @@
      cannot shift the screen. Only the lobby scrolls, inside its own box. */
   html, body { margin: 0; height: 100%; overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   body {
+    --bg1: #173d2c; --bg2: #0b2419; --bg3: #06160f;
+    --felt1: #2e8b5e; --felt2: #1f6b45; --felt3: #145233; --felt4: #0d3d25;
+    --rail1: #6d4322; --rail2: #7c4e28; --rail3: #633c1e;
+    --chip-stripe: #f5f2e8;
     position: fixed; inset: 0; width: 100%;
     font-family: -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
-    background: radial-gradient(120% 90% at 50% 0%, #173d2c 0%, #0b2419 55%, #06160f 100%);
+    background: radial-gradient(120% 90% at 50% 0%, var(--bg1) 0%, var(--bg2) 55%, var(--bg3) 100%);
     color: #f3efe4; overflow: hidden; touch-action: manipulation;
     padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
   }
@@ -53,6 +57,14 @@
     box-shadow: 0 6px 16px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.6);
   }
   .btn-gold:active { filter: brightness(1.07); }
+  .pace-row { display: flex; gap: 8px; margin: 2px 0 14px; }
+  .pace-btn {
+    flex: 1; padding: 9px 4px 7px; border-radius: 12px; font-size: 15px; font-weight: 700;
+    background: rgba(255,255,255,.06); color: #cfe0d2; border: 1px solid rgba(255,255,255,.22);
+  }
+  .pace-btn small { display: block; font-size: 11px; font-weight: 400; color: #a9c2ae; margin-top: 2px; }
+  .pace-btn.sel { background: rgba(216,178,92,.2); border-color: #d8b25c; color: #ffe9b0; }
+  .pace-btn.sel small { color: #e8c877; }
   .join-row { display: flex; gap: 8px; margin-top: 18px; }
   .join-row input {
     min-width: 0; padding: 10px 5px; font-size: 15px;
@@ -111,14 +123,14 @@
     position: absolute; inset: 0; border-radius: 50% / 42%; transform: translateZ(0);
     background:
       radial-gradient(120% 100% at 50% 30%, rgba(255,220,170,.35), rgba(0,0,0,0) 55%),
-      repeating-linear-gradient(93deg, #6d4322 0 26px, #7c4e28 26px 52px, #633c1e 52px 78px);
+      repeating-linear-gradient(93deg, var(--rail1) 0 26px, var(--rail2) 26px 52px, var(--rail3) 52px 78px);
     box-shadow: 0 22px 44px rgba(0,0,0,.6), inset 0 3px 6px rgba(255,225,180,.45), inset 0 -8px 18px rgba(0,0,0,.55);
   }
   /* Green felt */
   #felt {
     position: absolute; inset: 15px; border-radius: 50% / 42%; transform: translateZ(0);
     background:
-      radial-gradient(90% 75% at 50% 38%, #2e8b5e 0%, #1f6b45 48%, #145233 78%, #0d3d25 100%);
+      radial-gradient(90% 75% at 50% 38%, var(--felt1) 0%, var(--felt2) 48%, var(--felt3) 78%, var(--felt4) 100%);
     box-shadow: inset 0 0 0 2px rgba(216,178,92,.35), inset 0 14px 34px rgba(0,0,0,.45), inset 0 -18px 34px rgba(0,0,0,.4);
     overflow: hidden;
   }
@@ -210,14 +222,37 @@
   .chip span { position: relative; z-index: 1; font-size: 9px; font-weight: 800; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); letter-spacing: -.2px; }
   .chip.c100  { background: repeating-conic-gradient(#f5f2e8 0 24deg, #b9b2a0 24deg 60deg); }
   .chip.c100 span { color: #4a4436; text-shadow: none; }
-  .chip.c200  { background: repeating-conic-gradient(#d63a3a 0 24deg, #f5f2e8 24deg 60deg); }
-  .chip.c500  { background: repeating-conic-gradient(#2b62c4 0 24deg, #f5f2e8 24deg 60deg); }
-  .chip.c1000 { background: repeating-conic-gradient(#1e9e57 0 24deg, #f5f2e8 24deg 60deg); }
-  .chip.c5000 { background: repeating-conic-gradient(#26262b 0 24deg, #f5f2e8 24deg 60deg); }
-  .chip.c10000{ background: repeating-conic-gradient(#7d3fc4 0 24deg, #f5f2e8 24deg 60deg); }
-  .chip.c50000{ background: repeating-conic-gradient(#e07b24 0 24deg, #f5f2e8 24deg 60deg); }
-  .chip.c100000{background: repeating-conic-gradient(#c43a7d 0 24deg, #f5f2e8 24deg 60deg); }
+  .chip.c200  { background: repeating-conic-gradient(#d63a3a 0 24deg, var(--chip-stripe) 24deg 60deg); }
+  .chip.c500  { background: repeating-conic-gradient(#2b62c4 0 24deg, var(--chip-stripe) 24deg 60deg); }
+  .chip.c1000 { background: repeating-conic-gradient(#1e9e57 0 24deg, var(--chip-stripe) 24deg 60deg); }
+  .chip.c5000 { background: repeating-conic-gradient(#26262b 0 24deg, var(--chip-stripe) 24deg 60deg); }
+  .chip.c10000{ background: repeating-conic-gradient(#7d3fc4 0 24deg, var(--chip-stripe) 24deg 60deg); }
+  .chip.c50000{ background: repeating-conic-gradient(#e07b24 0 24deg, var(--chip-stripe) 24deg 60deg); }
+  .chip.c100000{background: repeating-conic-gradient(#c43a7d 0 24deg, var(--chip-stripe) 24deg 60deg); }
   .chip-stack { position: relative; width: 32px; height: 38px; }
+  /* Table templates: felt, rail, room and chip colours change together */
+  body[data-theme="blue"] {
+    --bg1: #16324f; --bg2: #0a1e33; --bg3: #050f1c;
+    --felt1: #2b6cb8; --felt2: #1d4f8a; --felt3: #143a66; --felt4: #0c2747;
+    --rail1: #3a3f4a; --rail2: #4a505e; --rail3: #2c3038;
+    --chip-stripe: #dceeff;
+  }
+  body[data-theme="blue"] .chip { filter: hue-rotate(35deg); }
+  body[data-theme="purple"] {
+    --bg1: #35204f; --bg2: #1e1233; --bg3: #10081f;
+    --felt1: #7d3fc4; --felt2: #5b2a96; --felt3: #421e70; --felt4: #2c124d;
+    --rail1: #4a2c14; --rail2: #5e3a1e; --rail3: #3a2210;
+    --chip-stripe: #f0e2ff;
+  }
+  body[data-theme="purple"] .chip { filter: hue-rotate(80deg); }
+  body[data-theme="black"] {
+    --bg1: #2a2a2e; --bg2: #141416; --bg3: #070708;
+    --felt1: #3d3d42; --felt2: #2a2a2e; --felt3: #1c1c1f; --felt4: #111113;
+    --rail1: #8a6a2a; --rail2: #a8823a; --rail3: #6e541f;
+    --chip-stripe: #ffe9b0;
+  }
+  body[data-theme="black"] .chip { filter: saturate(.55) brightness(1.15); }
+  #fireworks { position: fixed; inset: 0; z-index: 34; pointer-events: none; }
   .chip-stack .chip { left: 1px; }
 
   /* ---------- Seats ---------- */
@@ -393,18 +428,30 @@
     max-width: 90vw; text-align: center;
   }
   #toast.show { opacity: 1; transform: translateX(-50%); }
+  /* Reconnect banner: stays up while the seat is being restored so nobody
+     thinks the room vanished. Overlay only — never shifts the table. */
+  #netBanner {
+    position: fixed; left: 50%; top: 58px; transform: translateX(-50%); z-index: 39;
+    padding: 9px 18px; border-radius: 999px; background: rgba(58,32,10,.94); color: #ffe9c4;
+    border: 1px solid rgba(255,180,110,.65); font-size: 14px; font-weight: 700;
+    max-width: 92vw; text-align: center; pointer-events: none;
+    box-shadow: 0 8px 24px rgba(0,0,0,.45);
+  }
+  .seat.offline .avatar { opacity: .5; }
+  .seat.offline .nameplate { border-color: rgba(255,150,110,.7); }
+  .nameplate .stk.offline { color: #ffb59a; font-size: 10px; white-space: nowrap; }
 
   /* ---------- Leave confirm / card zoom ---------- */
-  #confirmWrap {
+  #confirmWrap, #grantWrap, #historyWrap {
     position: fixed; inset: 0; z-index: 35; background: rgba(3,10,6,.72);
     display: flex; align-items: center; justify-content: center; padding: 18px;
   }
-  #confirmBox {
+  #confirmBox, #grantBox {
     width: min(380px, 100%); padding: 22px 20px 18px; text-align: center;
     background: linear-gradient(180deg, #1c3a2a, #122a1e); border: 1px solid rgba(216,178,92,.45);
     border-radius: 18px; box-shadow: 0 24px 50px rgba(0,0,0,.6);
   }
-  #confirmBox h2 { margin: 0 0 8px; font-size: 19px; letter-spacing: 2px; color: #f6ecd2; }
+  #confirmBox h2, #grantBox h2 { margin: 0 0 8px; font-size: 19px; letter-spacing: 2px; color: #f6ecd2; }
   #confirmBox p { font-size: 14.5px; line-height: 1.7; color: #d7e4d8; margin: 0 0 18px; }
   .confirm-row { display: flex; gap: 10px; }
   #btnLeaveCancel {
@@ -417,6 +464,40 @@
     color: #fff; background: linear-gradient(180deg, #b44a4a, #8e3232);
     box-shadow: 0 6px 14px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.35);
   }
+  #grantBox label { display: block; text-align: left; font-size: 13px; color: #cfe0d2; margin-bottom: 6px; }
+  #grantAmt {
+    width: 100%; padding: 12px; border-radius: 12px; font-size: 20px; font-weight: 700; text-align: center;
+    background: rgba(0,0,0,.35); color: #ffe9b0; border: 1px solid rgba(216,178,92,.5); margin-bottom: 10px;
+  }
+  .grant-quick { display: flex; gap: 8px; margin-bottom: 14px; }
+  .grant-quick button {
+    flex: 1; padding: 8px 2px; border-radius: 10px; font-size: 13.5px; font-weight: 700;
+    background: rgba(255,255,255,.07); color: #eaf3e6; border: 1px solid rgba(255,255,255,.22);
+  }
+  #btnKick {
+    width: 100%; margin-top: 12px; padding: 11px; border-radius: 12px; font-size: 14.5px; font-weight: 700;
+    background: rgba(180,50,35,.25); color: #ffb59a; border: 1px solid rgba(255,140,110,.55);
+  }
+  #kickConfirmText { font-size: 16.5px; line-height: 1.6; color: #f3efe4; margin: 6px 0 18px; text-align: center; }
+  #grantConfirmText { font-size: 16.5px; line-height: 1.6; color: #f3efe4; margin: 6px 0 18px; }
+  #historyBox {
+    width: min(460px, 100%); max-height: 86vh; max-height: 86svh; overflow-y: auto;
+    padding: 20px; text-align: left;
+    background: linear-gradient(180deg, #1c3a2a, #122a1e); border: 1px solid rgba(216,178,92,.45);
+    border-radius: 18px; box-shadow: 0 24px 50px rgba(0,0,0,.6);
+  }
+  #historyBox h2 { margin: 0 0 12px; font-size: 19px; letter-spacing: 2px; color: #f6ecd2; text-align: center; }
+  #historyBox h3 { margin: 18px 0 8px; font-size: 15px; color: #e8c877; letter-spacing: 1px; }
+  .lb-table { width: 100%; border-collapse: collapse; font-size: 13.5px; color: #d7e4d8; }
+  .lb-table th, .lb-table td { padding: 6px 5px; border-bottom: 1px solid rgba(255,255,255,.08); text-align: right; white-space: nowrap; }
+  .lb-table th:nth-child(2), .lb-table td:nth-child(2) { text-align: left; }
+  .lb-table .pos { color: #8fe3a8; font-weight: 800; }
+  .lb-table .neg { color: #ff9d8a; font-weight: 800; }
+  .hand-rec { padding: 9px 10px; margin-bottom: 8px; border-radius: 12px; background: rgba(255,255,255,.05);
+    border: 1px solid rgba(255,255,255,.1); font-size: 13px; line-height: 1.65; color: #d7e4d8; }
+  .hand-rec b { color: #ffe9b0; }
+  .hand-rec .pl { color: #a9c2ae; font-size: 12.5px; }
+  .hist-empty { text-align: center; color: #a9c2ae; font-size: 13.5px; padding: 14px 0; }
   #cardZoom {
     position: fixed; inset: 0; z-index: 45; background: rgba(3,10,6,.8);
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
@@ -432,12 +513,12 @@
     /* Android / Douyin in-app browser: narrower + shorter viewport with its
        own title bar. Everything shrinks a step and the topbar stays ONE row,
        so the table gets the height instead of chrome and chat buttons. */
-    #topbar { height: 46px; padding: 6px 8px 2px; gap: 6px; }
-    #roomChip { font-size: 10.5px; padding: 4px 6px; gap: 3px; letter-spacing: 0; }
-    #roomChip small { font-size: 10px; }
-    #levelInfo { font-size: 10px; text-align: left; }
-    #levelClock { display: none; }
-    .icon-btn { width: 32px; height: 32px; font-size: 14px; min-height: 32px; }
+    #topbar { height: 46px; padding: 6px 6px 2px; gap: 4px; }
+    #roomChip { font-size: 10px; padding: 3px 5px; gap: 2px; letter-spacing: 0; }
+    #roomChip small { font-size: 9.5px; }
+    #levelInfo { font-size: 9.5px; text-align: left; }
+    .hide-mobile { display: none; }
+    .icon-btn { width: 29px; height: 29px; font-size: 13px; min-height: 29px; }
     #tableWrap { margin: 0 4px; }
     #felt { inset: 11px; }
     #center { top: 41%; gap: 5px; }
@@ -518,27 +599,42 @@
 <div id="lobby">
   <div class="lobby-suits">♠ ♥ ♣ ♦</div>
   <h1>德州扑克</h1>
-  <div class="lobby-sub">九 人 桌 · <b>娱乐竞技，禁止赌博</b> · v18</div>
+  <div class="lobby-sub">九 人 桌 · <b>娱乐竞技，禁止赌博</b> · v19</div>
 
   <div class="panel">
     <label for="nameInput">你的名字（牌桌上显示这个名字）</label>
     <input id="nameInput" maxlength="8" placeholder="比如：老王" autocomplete="off" />
+    <label>盲注节奏（开桌时选，筹码固定 60,000）</label>
+    <div class="pace-row" id="paceRow">
+      <button type="button" class="pace-btn" data-pace="fast">快速<small>5 分钟/级</small></button>
+      <button type="button" class="pace-btn sel" data-pace="std">标准<small>10 分钟/级</small></button>
+      <button type="button" class="pace-btn" data-pace="slow">慢速<small>20 分钟/级</small></button>
+    </div>
+    <label>牌桌模板（房主开桌时选，桌上也能换）</label>
+    <div class="pace-row" id="themeRow">
+      <button type="button" class="pace-btn sel" data-theme="classic">经典绿绒</button>
+      <button type="button" class="pace-btn" data-theme="blue">深蓝</button>
+      <button type="button" class="pace-btn" data-theme="purple">紫色</button>
+      <button type="button" class="pace-btn" data-theme="black">黑金</button>
+    </div>
     <button class="btn-gold" id="btnCreate">创建房间 · 开桌</button>
     <div class="join-row">
       <input id="codeInput" maxlength="6" placeholder="房间号" autocomplete="off" autocapitalize="characters" spellcheck="false" />
       <input id="keyInput" maxlength="8" placeholder="房间密钥" autocomplete="off" autocapitalize="characters" spellcheck="false" />
       <button class="btn-ghost" id="btnJoin">加入房间</button>
     </div>
+    <button class="btn-ghost" id="btnSpectate" style="width:100%;margin-top:10px;padding:12px;">观战加入（只看不打）</button>
     <div id="joinStatus" class="join-status hidden" role="status"></div>
     <button class="btn-ghost hidden" id="btnRetryJoin">重新连接</button>
+    <button class="btn-ghost btn-test" id="btnTutorial">📖 新手教程 / 规则说明</button>
     <button class="btn-ghost btn-test" id="btnTestSound">🔊 测试声音（筹码声 + 语音）</button>
-    <label class="join-label">好友开好桌后，把房间号和房间密钥告诉你，两个都输入即可加入，不用注册登录。连不上时确认房主页面还开着、双方都是最新版，再点重新连接。</label>
+    <label class="join-label">好友开好桌后，把房间号和房间密钥告诉你，两个都输入即可加入，不用注册登录。手机卡住、刷新、断网后重新打开链接，会自动回到原来的座位，筹码保留；也可以用原来的昵称+房间号+密钥重新加入。</label>
   </div>
 
   <div class="lobby-note">
     九人一桌，没坐满的位置自动有人补齐；<b>真人加入会顶替一个位置</b>，离开后位置自动补上。
     每人起始筹码 <b>60,000</b>，盲注按级别表上涨。L1–L4 每人可<b>复活加筹码一次</b>（输光后补到 60,000），<b>L5 起不能再加</b>；L8 起加前注（ante = 小盲）。
-    房主关掉页面房间就散了，开桌的人别中途退出哦。
+    手机卡住、刷新、断网都别慌：重新打开链接会自动认出这台手机，直接回到原座位，筹码和手牌保留，断线座位先保留 3 分钟、不会马上被顶掉。不用注册、不用密码，点开就能玩；只有点右上角 ✕ 退出才算真正离开。
   </div>
 
   <table class="blind-table" id="lobbyBlinds"></table>
@@ -549,10 +645,13 @@
   <div id="topbar">
     <button id="roomChip" title="点一下复制房间号和密钥"><span id="roomCode">······</span><small id="roomKeyLabel" class="hidden">密钥</small><span id="roomKey"></span><small id="roomConn" class="hidden">连接中</small></button>
     <div id="levelInfo" class="num"></div>
+    <button class="icon-btn" id="btnTheme" aria-label="换牌桌模板" title="换牌桌模板（房主）">🎨</button>
+    <button class="icon-btn" id="btnHistory" aria-label="战绩排行榜" title="战绩排行榜">📊</button>
     <button class="icon-btn" id="btnSound" aria-label="声音开关（语音播报和音效）">🔊</button>
     <button class="icon-btn" id="btnRules" aria-label="规则">?</button>
     <button class="icon-btn" id="btnLeave" aria-label="离开牌桌">✕</button>
   </div>
+  <div id="netBanner" class="hidden" role="status"></div>
 
   <div id="tableWrap">
     <div id="rail"></div>
@@ -599,8 +698,17 @@
 <div id="modalWrap" class="hidden">
   <div id="modal">
     <h2>牌局规则</h2>
-    <p>九人桌无限注德州扑克，每人起始筹码 <b>60,000</b>。没坐满的位置自动有人补齐，真人输入房间号和房间密钥加入会顶替一个位置；真人离开后位置自动补上。</p>
+    <p>九人桌无限注德州扑克，每人起始筹码 <b>60,000</b>。没坐满的位置自动有人补齐，真人输入房间号和房间密钥加入会顶替一个位置；真人离开后位置自动补上。开桌时房主可选盲注节奏：快速 5 分钟一级、标准 10 分钟、慢速 20 分钟，盲注金额不变。手机卡住、刷新、断网后重新打开链接，会自动回到原座位、恢复筹码，断线座位保留 3 分钟；不用注册登录。房主点任意玩家座位可给 TA 发筹码（二次确认、全桌可见，和复活分开记）；房主退出或断线时裁判自动转给下一位真人玩家，牌局继续。</p>
     <p class="crypto-note">底牌已加密</p>
+    <h3 style="color:#e8c877;margin:14px 0 4px;">新手教程</h3>
+    <p><b>底牌和公共牌：</b>每人发 2 张只有自己能看的底牌，桌面中间依次翻开 5 张公共牌（翻牌 3 张、转牌 1 张、河牌 1 张）。用自己的 2 张 + 公共牌 5 张凑出最大的 5 张牌型比大小。</p>
+    <p><b>盲注：</b>每手开始前，庄家下两位玩家被迫先下注：小盲（SB）和大盲（BB），保证底池里有筹码可争。盲注按级别表定时上涨（开桌时房主选快速 5 分钟/标准 10 分钟/慢速 20 分钟一级），L8 起每人每手再加一笔前注 ante。</p>
+    <p><b>过牌 Check：</b>没人下注时，不下注、把行动权让给下一位。</p>
+    <p><b>跟注 Call：</b>别人下了注，你补齐相同的金额继续留在这一手里。</p>
+    <p><b>加注 Raise：</b>在跟注的基础上再加码，逼后面的人跟更多或弃牌。</p>
+    <p><b>弃牌 Fold：</b>放弃这一手，之前投入的筹码留在底池里。牌不好就早点弃，少输就是赢。</p>
+    <p><b>ALL IN：</b>把全部筹码都押上。赢了翻倍，输了就输光（L1–L4 每人可复活加筹码一次补到 60,000，L5 起不能再加，输光出局）。</p>
+    <p><b>其他：</b>行动时间 30 秒，超时自动过牌/弃牌。手机卡住刷新会自动回到原座位；房主点玩家座位可发筹码或踢人；坐满时可以观战；点右上角 📊 看战绩排行榜和手牌记录。</p>
     <p>复活就是加筹码：L1–L4 筹码输光可<b>复活一次</b>，补到 60,000 继续打（头像旁的金色「复」标记表示还有复活机会）；<b>每人仅一次，L5 起不能再加</b>，机会用完或到了 L5 后输光就出局。L8 起每手加前注（ante = 小盲）。行动时间 30 秒，超时自动 Check 过牌 / Fold 弃牌。每位玩家的操作、发牌、公共牌和赢牌都会用专业术语语音播报，右上角按钮可同时静音语音和音效。</p>
     <table class="blind-table" id="modalBlinds"></table>
     <p style="text-align:center;color:#e8c877;letter-spacing:3px;font-weight:700;">娱乐竞技，禁止赌博</p>
@@ -618,11 +726,58 @@
     </div>
   </div>
 </div>
+<div id="historyWrap" class="hidden">
+  <div id="historyBox">
+    <h2 id="historyTitle">战绩排行榜</h2>
+    <div id="leaderboard"></div>
+    <h3>手牌记录</h3>
+    <div id="handList"></div>
+    <div class="confirm-row">
+      <button id="btnCloseHistory">关闭</button>
+      <button id="btnHistoryRestart" class="hidden">再开一局</button>
+    </div>
+  </div>
+</div>
+<div id="grantWrap" class="hidden">
+  <div id="grantBox">
+    <h2 id="grantTitle">发筹码</h2>
+    <div id="grantStep1">
+      <label for="grantAmt">发多少筹码</label>
+      <input id="grantAmt" type="number" inputmode="numeric" min="100" step="100" value="10000" />
+      <div class="grant-quick">
+        <button type="button" data-amt="10000">1万</button>
+        <button type="button" data-amt="30000">3万</button>
+        <button type="button" data-amt="60000">6万</button>
+        <button type="button" data-amt="100000">10万</button>
+      </div>
+      <div class="confirm-row">
+        <button id="btnGrantCancel">取消</button>
+        <button id="btnGrantNext">发筹码</button>
+      </div>
+      <button id="btnKick" class="hidden">踢出牌桌</button>
+    </div>
+    <div id="kickStep" class="hidden">
+      <p id="kickConfirmText"></p>
+      <div class="confirm-row">
+        <button id="btnKickCancel">取消</button>
+        <button id="btnKickConfirm">确定踢出</button>
+      </div>
+    </div>
+    <div id="grantStep2" class="hidden">
+      <p id="grantConfirmText"></p>
+      <div class="confirm-row">
+        <button id="btnGrantBack">取消</button>
+        <button id="btnGrantConfirm">确定</button>
+      </div>
+    </div>
+  </div>
+</div>
 <div id="cardZoom" class="hidden">
   <div id="cardZoomCard"></div>
   <div id="cardZoomLabel"></div>
   <div class="zoom-hint">点任意处关闭</div>
 </div>
+<canvas id="fireworks" class="hidden"></canvas>
 <div id="toast"></div>
 
 <script>
@@ -640,6 +795,35 @@ var LEVELS = [
   { sb: 40000, bb: 80000,  mins: 8 },
   { sb: 80000, bb: 160000, mins: 8 }
 ];
+/* Blind pace chosen by the host at create time: minutes per level.
+   Stack (60,000), blind amounts L1-L10, L5 no-rebuy and L8 ante are fixed. */
+var PACES = [
+  { id: "fast", label: "快速", mins: 5 },
+  { id: "std", label: "标准", mins: 10 },
+  { id: "slow", label: "慢速", mins: 20 }
+];
+var selectedPace = PACES[1];
+var THEMES = [
+  { id: "classic", label: "经典绿绒" },
+  { id: "blue", label: "深蓝" },
+  { id: "purple", label: "紫色" },
+  { id: "black", label: "黑金" }
+];
+var selectedTheme = THEMES[0];
+function themeById(id) {
+  for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return THEMES[i];
+  return THEMES[0];
+}
+function applyTheme(id) {
+  var t = themeById(id);
+  if (document.body.getAttribute("data-theme") !== t.id)
+    document.body.setAttribute("data-theme", t.id);
+  return t;
+}
+function paceById(id) {
+  for (var i = 0; i < PACES.length; i++) if (PACES[i].id === id) return PACES[i];
+  return null;
+}
 var START_STACK = 60000;   /* starting stack; the one rebuy also tops back up to this */
 var TURN_SECONDS = 30;
 /* AI personas: name, hue, aggression, looseness — names look like ordinary players */
@@ -1451,22 +1635,30 @@ var myName = "";
 var roomCode = "";
 var roomKey = "";            /* 8-char key the host shares with friends; joining needs code + key */
 var roomHash = "";           /* first 32 hex of SHA-256(roomCode + roomKey): names the relay topics / peer id */
-var hostKeyPair = null, hostPubJwk = null;   /* host ECDH P-256 pair, made when the table is created */
-var myKeyPair = null, myPubJwk = null;       /* guest ECDH P-256 pair, made when joining */
+var hostKeyPair = null, hostPubJwk = null, hostPrivJwk = null;   /* host ECDH P-256 pair, made when the table is created */
+var myKeyPair = null, myPubJwk = null, myPrivJwk = null;       /* guest ECDH P-256 pair = this device's identity */
+var hostEpoch = 0;           /* host page generation; stale wills from a previous page are ignored */
+var lastHostEpoch = 0;       /* guest: newest host generation seen */
+var hostSeenAt = 0;          /* guest: last hostAlive/state/welcome time */
+var lastSnapshot = null;     /* guest: newest encrypted host snapshot, for takeover */
+var handHistory = [];        /* finished hands: board, hole cards, winners */
+var playerStats = {};        /* name -> {hands, wins, net} for the leaderboard */
+var endedShown = false;      /* final leaderboard shown once per game */
+var probingHost = null;      /* returning host checking whether a successor took over */
 var sharedKey = null;        /* guest: AES-GCM key derived with the host, decrypts own hole cards */
 var hostPubStr = "";         /* guest: which host public key sharedKey was derived from */
 var roomMacKey = null;       /* HMAC key derived from code+key; authenticates relay messages, never transmitted */
 var guestLastSeq = {}, guestSeqNonce = {}, guestSeqAttempt = {};   /* host: anti-replay sequence per guest */
 var lastHostSeq = 0, lastHostFrom = "";      /* guest: anti-replay sequence for host messages */
 var guestViewQueue = Promise.resolve();  /* guest: welcome/state applied in arrival order (decrypt is async) */
-var joinAttempt = 0;         /* invalidates async work from a superseded join/create */
+var joinAttempt = Math.floor(Date.now() / 1000);   /* time-seeded: a reloaded guest's attempt must beat the host's stored one */
 var peer = null, hostConn = null, guestConns = {};   /* host: guestId -> {conn, rawSend, seat, aesKey, keyReady, queue} */
 /* Relay networking (MQTT over WebSocket via public brokers). WebRTC direct
    connections (PeerJS) often fail NAT traversal on mobile carrier networks,
    which is why friends could not join; a relay both sides dial out to works
    on any network. PeerJS stays as an optional parallel fallback. */
 var net = null;              /* active relay session (host or guest) */
-var myGuestId = "";          /* stable per page load, so retries never take two seats */
+var myGuestId = "";          /* device id stored on this phone: recognised on return, no registration */
 var joinedVia = "";          /* guest: 'mqtt' | 'peer' */
 var guestLastSeen = {};      /* host: guestId -> timestamp of last message */
 var joinState = null;        /* guest join attempt state */
@@ -1479,6 +1671,62 @@ var bubbles = {};           /* seatIdx -> {text, cls, until} */
 var viewReceivedAt = 0;
 var lastProgressAt = Date.now();   /* host watchdog: last time the hand flow advanced */
 function progress() { lastProgressAt = Date.now(); }
+
+/* ---------- Device identity + session resume (no registration) ----------
+   The first time this phone sits down it gets a device id + key pair kept
+   in local storage. Freeze / refresh / network drop and reopening the
+   link is recognised as the same player and put back in the same seat
+   with the same chips. The host also snapshots the whole table, so a
+   host refresh restores the room instead of scattering it. */
+var SESSION_KEY = "dzpk9-session-v1";
+var DEVICE_KEY = "dzpk9-device-v1";   /* device id + key pair: never cleared, this phone is recognised */
+var RESERVE_MS = 3 * 60 * 1000;   /* disconnected seat held this long before an AI fills it */
+var OFFLINE_AFTER_MS = 20000;      /* silence this long -> seat marked disconnected */
+function loadSession() {
+  try {
+    var s = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+    return (s && typeof s === "object") ? s : null;
+  } catch (e) { return null; }
+}
+function saveSession(obj) {
+  try { obj.ts = Date.now(); localStorage.setItem(SESSION_KEY, JSON.stringify(obj)); } catch (e) {}
+}
+function clearSession() { try { localStorage.removeItem(SESSION_KEY); } catch (e) {} }
+function loadDevice() {
+  try {
+    var d = JSON.parse(localStorage.getItem(DEVICE_KEY) || "null");
+    return (d && typeof d === "object") ? d : null;
+  } catch (e) { return null; }
+}
+function saveDevice() {
+  try {
+    localStorage.setItem(DEVICE_KEY, JSON.stringify({
+      gid: myGuestId, privJwk: myPrivJwk || hostPrivJwk, pubJwk: myPubJwk || hostPubJwk
+    }));
+  } catch (e) {}
+}
+function saveGuestSession() {
+  saveDevice();
+  if (role !== "guest" || !roomCode) return;
+  saveSession({ role: "guest", name: myName, code: roomCode, key: roomKey,
+                gid: myGuestId, privJwk: myPrivJwk, pubJwk: myPubJwk,
+                spectator: !!(joinState && joinState.spectator) });
+}
+var lastHostSaveAt = 0;
+function saveHostSession(force) {
+  if (role !== "host" || !S || !roomCode) return;
+  syncLedger();
+  var now = Date.now();
+  if (!force && now - lastHostSaveAt < 800) return;
+  lastHostSaveAt = now;
+  saveSession({ role: "host", name: myName, code: roomCode, key: roomKey,
+    privJwk: hostPrivJwk, pubJwk: hostPubJwk, epoch: hostEpoch, state: S,
+    gid: myGuestId, hostSeat: S.hostSeat || 0, history: handHistory, stats: playerStats,
+    guests: Object.keys(guestConns).map(function (gid) {
+      var e = guestConns[gid];
+      return { gid: gid, seat: e.seat, pubStr: e.pubStr || "" };
+    }) });
+}
 
 function shuffledPersonas(excludeNames) {
   var pool = PERSONAS.filter(function (p) { return excludeNames.indexOf(p[0]) < 0; }).slice();
@@ -1496,7 +1744,8 @@ function aiSeat(persona) {
     bet: 0, totalBet: 0, acted: false, lastAction: "", showCards: false, handName: "", won: 0
   };
 }
-function newGame(hostName) {
+function newGame(hostName, pace) {
+  pace = pace || PACES[1];
   var personas = shuffledPersonas([hostName]);
   var seats = [{
     name: hostName, hue: 42, agg: .5, loose: .5, isAI: false, peerId: "host",
@@ -1508,12 +1757,15 @@ function newGame(hostName) {
   return {
     seats: seats, phase: "waiting", board: [], pot: 0, currentBet: 0, minRaise: 0,
     turn: -1, dealer: Math.floor(Math.random() * 9), level: 0,
-    levelEndsAt: Date.now() + LEVELS[0].mins * 60000,
+    pace: pace.id, paceMins: pace.mins, hostSeat: 0, ledger: {}, banned: {},
+    theme: selectedTheme.id,
+    levelEndsAt: Date.now() + pace.mins * 60000,
     handNo: 0, banner: "", bannerSub: "", deck: [], turnEndsAt: 0, champion: "",
     raiseCount: 0, nextHandAt: 0
   };
 }
 function level() { return LEVELS[S.level]; }
+function paceMins() { return (S && S.paceMins) || LEVELS[S.level].mins; }
 function activeSeats() { return S.seats.filter(function (s) { return !s.eliminated && s.stack > 0; }); }
 function inHandSeats() { return S.seats.filter(function (s) { return s.inHand && !s.folded; }); }
 
@@ -1530,8 +1782,11 @@ function startHand() {
   /* Revive = add chips once per player, back up to START_STACK, and only
      before L5 (level index 4). A second bust, or any bust from L5 on, is out. */
   var revived = [], bustedOut = [];
+  /* A disconnected player's seat is held: they sit this hand out (no
+     blinds, no ante, chips untouched) until they come back. */
+  S.seats.forEach(function (s) { s.sittingOut = seatOffline(s); });
   S.seats.forEach(function (s) {
-    if (s.stack <= 0 && !s.eliminated) {
+    if (s.stack <= 0 && !s.eliminated && !s.sittingOut) {
       if (S.level < 4 && !s.rebuyUsed) {
         s.stack = START_STACK;
         s.rebuyUsed = true;
@@ -1550,16 +1805,25 @@ function startHand() {
     notifyAll(bustedOut.map(function (s) { return s.name; }).join("、") + " 输光出局" +
       (S.level >= 4 ? "（L5 起不能再加筹码）" : "（复活机会已用完）"));
   }
-  var act = activeSeats();
-  if (act.length < 2) {
+  var alive = activeSeats();
+  var act = alive.filter(function (s) { return !s.sittingOut; });
+  if (alive.length < 2) {
     S.phase = "ended"; S.turn = -1;
-    S.champion = act.length ? act[0].name : "";
-    S.banner = act.length ? "🏆 " + act[0].name + " 赢下全场" : "牌局结束";
+    S.champion = alive.length ? alive[0].name : "";
+    S.banner = alive.length ? "🏆 " + alive[0].name + " 赢下全场" : "牌局结束";
     S.bannerSub = "筹码已分出胜负";
     broadcast(); return;
   }
+  if (act.length < 2) {   /* everyone left is disconnected: wait for them */
+    S.phase = "waiting"; S.turn = -1;
+    S.banner = "等待断线玩家回到牌桌";
+    S.bannerSub = "座位和筹码保留 3 分钟";
+    broadcast();
+    schedule(startHand, 6000);
+    return;
+  }
   /* rotate dealer to next active seat */
-  do { S.dealer = (S.dealer + 1) % 9; } while (S.seats[S.dealer].eliminated || S.seats[S.dealer].stack <= 0);
+  do { S.dealer = (S.dealer + 1) % 9; } while (S.seats[S.dealer].eliminated || S.seats[S.dealer].stack <= 0 || S.seats[S.dealer].sittingOut);
   S.handNo++;
   S.board = []; S.pot = 0; S.currentBet = 0; S.banner = ""; S.bannerSub = ""; S.champion = "";
   S.raiseCount = 0; S.nextHandAt = 0;
@@ -1567,7 +1831,7 @@ function startHand() {
   S.seats.forEach(function (s) {
     s.hole = []; s.bet = 0; s.totalBet = 0; s.acted = false; s.lastAction = "";
     s.showCards = false; s.handName = ""; s.won = 0; s.allIn = false;
-    s.inHand = !s.eliminated && s.stack > 0;
+    s.inHand = !s.eliminated && s.stack > 0 && !s.sittingOut;
     s.folded = !s.inHand;
   });
   /* bubble over each revived player (blind labels below may replace it for SB/BB) */
@@ -1667,25 +1931,34 @@ function proceed(fromIdx) {
     next = S.seats.indexOf(need[0]);
   }
   S.turn = next;
-  S.turnEndsAt = Date.now() + TURN_SECONDS * 1000;
+  armTurnTimer(next);
   broadcast();
+}
+/* Arm whoever is to act. A disconnected human gets 10s (their seat and
+   chips stay theirs; the hand just doesn't stall 30s a street), a present
+   human the full TURN_SECONDS, an AI its usual think time. Re-armed when
+   a player drops or returns mid-turn. */
+function armTurnTimer(idx) {
   clearTimeout(turnTimer); clearTimeout(aiTimer);
-  var seat = S.seats[next];
+  if (!S || S.turn !== idx) return;
+  var seat = S.seats[idx], tok = handToken;
   if (seat.isAI) {
-    var tok = handToken;
+    S.turnEndsAt = Date.now() + TURN_SECONDS * 1000;
     aiTimer = setTimeout(function () {
-      if (tok !== handToken || !S || S.turn !== next) return;
-      var act = aiDecide(next);
-      applyAction(next, act.type, act.amount);
+      if (tok !== handToken || !S || S.turn !== idx) return;
+      var act = aiDecide(idx);
+      applyAction(idx, act.type, act.amount);
     }, 750 + Math.random() * 1150);
   } else {
-    var tok2 = handToken;
+    var ms = seatOffline(seat) ? 10000 : TURN_SECONDS * 1000;
+    S.turnEndsAt = Date.now() + ms;
     turnTimer = setTimeout(function () {
-      if (tok2 !== handToken || !S || S.turn !== next) return;
-      var toCall = S.currentBet - S.seats[next].bet;
-      applyAction(next, toCall > 0 ? "fold" : "check", 0);
-      toast(seat.name + " 超时自动" + (toCall > 0 ? "Fold 弃牌" : "Check 过牌"));
-    }, TURN_SECONDS * 1000);
+      if (tok !== handToken || !S || S.turn !== idx) return;
+      var toCall = S.currentBet - S.seats[idx].bet;
+      applyAction(idx, toCall > 0 ? "fold" : "check", 0);
+      toast(seat.name + (seatOffline(seat) ? " 断线超时自动" : " 超时自动") +
+        (toCall > 0 ? "Fold 弃牌" : "Check 过牌"));
+    }, ms);
   }
 }
 function nextStreet() {
@@ -1713,6 +1986,7 @@ function endHandByFold() {
   }
   S.pot = 0;
   S.nextHandAt = Date.now() + 10000;
+  recordHand();
   broadcast();
   schedule(startHand, 10000);
 }
@@ -1747,8 +2021,37 @@ function showdown() {
   }
   S.pot = 0;
   S.nextHandAt = Date.now() + 10000;   /* winner's cards stay up 10s (or tap 下一手) */
+  recordHand();
   broadcast();
   schedule(startHand, 10000);
+}
+function recordHand() {
+  if (!S || handHistory.some(function (h) { return h.handNo === S.handNo; })) return;
+  var players = [];
+  S.seats.forEach(function (s, i) {
+    if (!s.hole || s.hole.length !== 2) return;
+    players.push({ name: s.name, seat: i, hole: s.hole.slice(), totalBet: s.totalBet,
+                   won: s.won, folded: !!s.folded, handName: s.handName || "" });
+    var st = playerStats[s.name] || (playerStats[s.name] = { hands: 0, wins: 0, net: 0 });
+    st.hands++;
+    if (s.won > 0) st.wins++;
+    st.net += s.won - s.totalBet;
+  });
+  if (!players.length) return;
+  handHistory.push({
+    handNo: S.handNo, board: S.board.slice(),
+    winners: players.filter(function (pl) { return pl.won > 0; })
+      .map(function (pl) { return { name: pl.name, won: pl.won, handName: pl.handName }; }),
+    players: players
+  });
+  if (handHistory.length > 50) handHistory.splice(0, handHistory.length - 50);
+  sendHistory();
+}
+function sendHistory() {
+  if (role !== "host") return;
+  Object.keys(guestConns).forEach(function (gid) {
+    try { guestConns[gid].conn.send({ type: "history", history: handHistory, stats: playerStats }); } catch (e) {}
+  });
 }
 function maybeAiChat(seat) {
   if (seat.isAI && Math.random() < 0.35) {
@@ -2038,10 +2341,27 @@ function generateEcdh() {
   try {
     return subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveKey"])
       .then(function (pair) {
-        return subtle.exportKey("jwk", pair.publicKey).then(function (pubJwk) {
-          return { pair: pair, pubJwk: pubJwk };
+        return Promise.all([
+          subtle.exportKey("jwk", pair.publicKey),
+          subtle.exportKey("jwk", pair.privateKey)
+        ]).then(function (jwks) {
+          return { pair: pair, pubJwk: jwks[0], privJwk: jwks[1] };
         });
       }).catch(function () { return null; });
+  } catch (e) { return Promise.resolve(null); }
+}
+/* -> {pair, pubJwk} restored from stored JWKs, so this device keeps the
+   same identity (and can still decrypt its hole cards) after a refresh */
+function importEcdh(privJwk, pubJwk) {
+  var subtle = cryptoSubtle();
+  if (!subtle || !privJwk || !pubJwk) return Promise.resolve(null);
+  try {
+    return Promise.all([
+      subtle.importKey("jwk", privJwk, { name: "ECDH", namedCurve: "P-256" }, true, ["deriveKey"]),
+      subtle.importKey("jwk", pubJwk, { name: "ECDH", namedCurve: "P-256" }, true, [])
+    ]).then(function (keys) {
+      return { pair: { privateKey: keys[0], publicKey: keys[1] }, pubJwk: pubJwk };
+    }).catch(function () { return null; });
   } catch (e) { return Promise.resolve(null); }
 }
 /* -> AES-GCM CryptoKey shared with the peer, or null on any failure */
@@ -2089,6 +2409,19 @@ function decryptHole(aesKey, enc) {
         });
         return ok ? cards : null;
       }).catch(function () { return null; });
+  } catch (e) { return Promise.resolve(null); }
+}
+/* Generic JSON envelope, same format as hole cards (snapshot transfer) */
+function encryptJson(aesKey, obj) { return encryptHole(aesKey, obj); }
+function decryptJson(aesKey, enc) {
+  var subtle = cryptoSubtle();
+  if (!subtle || !aesKey || typeof enc !== "string") return Promise.resolve(null);
+  try {
+    var joined = b64ToBytes(enc);
+    if (joined.length <= 12) return Promise.resolve(null);
+    return subtle.decrypt({ name: "AES-GCM", iv: joined.subarray(0, 12) }, aesKey, joined.subarray(12))
+      .then(function (buf) { return JSON.parse(utf8String(new Uint8Array(buf))); })
+      .catch(function () { return null; });
   } catch (e) { return Promise.resolve(null); }
 }
 /*CRYPTO-END*/
@@ -2150,8 +2483,10 @@ function makeGuestConn(gid, rawSend) {
    -> true when the view is renderable, false when it must be ignored
    (encrypted but our key is not ready yet, or undecryptable). */
 function decryptViewIfNeeded(view) {
-  if (!view || !view.seats || typeof view.yourSeat !== "number" || !view.seats[view.yourSeat])
+  if (!view || !view.seats || typeof view.yourSeat !== "number")
     return Promise.resolve(false);
+  if (view.yourSeat < 0) return Promise.resolve(true);   /* spectator: no hole cards */
+  if (!view.seats[view.yourSeat]) return Promise.resolve(false);
   var seat = view.seats[view.yourSeat], hole = seat.hole;
   if (!hole || Array.isArray(hole) || !hole.enc) return Promise.resolve(true);
   if (!sharedKey) return Promise.resolve(false);
@@ -2170,13 +2505,17 @@ function buildView(forSeat) {
       return {
         name: s.name, hue: s.hue, stack: s.stack, bet: s.bet, rebuyUsed: !!s.rebuyUsed,
         inHand: s.inHand, folded: s.folded, allIn: s.allIn, eliminated: s.eliminated,
+        offline: seatOffline(s),
+        offlineMsLeft: seatOffline(s) ? Math.max(0, guestConns[s.peerId].goneAt + RESERVE_MS - Date.now()) : 0,
         lastAction: s.lastAction, handName: s.showCards ? s.handName : "", won: s.won,
         hole: s.inHand ? (reveal ? s.hole : [null, null]) : []
       };
     }),
     phase: S.phase, board: S.board, pot: S.pot + S.seats.reduce(function (t, x) { return t + x.bet; }, 0),
     currentBet: S.currentBet, minRaise: S.minRaise, turn: S.turn, dealer: S.dealer,
-    level: S.level, levelMsLeft: Math.max(0, S.levelEndsAt - Date.now()),
+    level: S.level, pace: S.pace || "", paceMins: S.paceMins || LEVELS[S.level].mins,
+    theme: S.theme || "classic",
+    levelMsLeft: Math.max(0, S.levelEndsAt - Date.now()),
     turnMsLeft: S.turn >= 0 ? Math.max(0, S.turnEndsAt - Date.now()) : 0,
     handNo: S.handNo, banner: S.banner, bannerSub: S.bannerSub, champion: S.champion,
     raiseCount: S.raiseCount, nextHandMsLeft: S.nextHandAt ? Math.max(0, S.nextHandAt - Date.now()) : 0,
@@ -2185,12 +2524,60 @@ function buildView(forSeat) {
 }
 function broadcast() {
   if (role !== "host") return;
-  V = buildView(0); viewReceivedAt = Date.now();
+  V = buildView(S.hostSeat || 0); viewReceivedAt = Date.now();
   /* A rendering hiccup must never break the hand flow that called us */
   try { render(); } catch (e) { /* keep the game moving */ }
   Object.keys(guestConns).forEach(function (pid) {
     var entry = guestConns[pid];
     try { entry.conn.send({ type: "state", view: buildView(entry.seat) }); } catch (e) { /* gone */ }
+  });
+  saveHostSession();   /* throttled snapshot: a host refresh restores this table */
+  sendSnapshots();     /* encrypted table snapshot: a guest can take over as host */
+}
+/* Every few seconds each seated online guest gets a SANITISED table
+   snapshot encrypted under their own shared key: stacks, bets, board,
+   ledger, history — but never the undealt deck and never anyone else's
+   hole cards, so a recipient cannot decrypt their way into seeing
+   hidden cards. If the host exits or vanishes, the next human in line
+   takes over from it; a hand in progress is voided with every chip
+   refunded and redealt, since hidden cards are deliberately withheld. */
+var lastSnapshotAt = 0;
+function sendSnapshots(force) {
+  if (role !== "host" || !S) return;
+  var now = Date.now();
+  if (!force && now - lastSnapshotAt < 3000) return;
+  var targets = Object.keys(guestConns).filter(function (gid) {
+    return guestConns[gid].online && guestConns[gid].aesKey && guestConns[gid].seat >= 0;
+  });
+  if (!targets.length) return;
+  lastSnapshotAt = now;
+  syncLedger();
+  var base = {
+    epoch: hostEpoch, hostGid: myGuestId, hostSeat: S.hostSeat || 0, at: now,
+    history: handHistory, stats: playerStats,
+    guests: Object.keys(guestConns).map(function (gid) {
+      var e = guestConns[gid];
+      return { gid: gid, seat: e.seat, pubStr: e.pubStr || "", online: !!e.online };
+    })
+  };
+  targets.forEach(function (gid) {
+    var entry = guestConns[gid];
+    var stateCopy = JSON.parse(JSON.stringify(S));
+    stateCopy.deck = [];
+    stateCopy.seats.forEach(function (seat, i) {
+      if (i !== entry.seat) seat.hole = [];
+    });
+    var snap = JSON.parse(JSON.stringify(base));
+    snap.state = stateCopy;
+    var snapStr = JSON.stringify(snap);
+    entry.queue = (entry.queue || Promise.resolve()).then(function () {
+      if (guestConns[gid] !== entry || !entry.aesKey) return null;
+      return encryptJson(entry.aesKey, snapStr).then(function (env) {
+        if (env && guestConns[gid] === entry) {
+          try { (entry.rawSend || function () {})({ type: "snapshot", enc: env.enc }); } catch (e) {}
+        }
+      });
+    }).catch(function () {});
   });
 }
 /* toast on the host screen and a notice on every guest screen */
@@ -2216,13 +2603,66 @@ function showBubble(seatIdx, text, cls) {
   setTimeout(render, 2700);
 }
 
-/* Host: guest join / leave. A guest is keyed by a stable guestId, whichever
-   transport (relay or PeerJS) they arrived on, so retries and transport
-   switches never take two seats. */
-function welcomeMsg(seatIdx) {
+/* Chips ledger, keyed by device id (nickname as fallback): leaving and
+   rejoining restores the exact stack/rebuy/eliminated state recorded here
+   — never a fresh 60,000, never another seat's stack. Changing nickname
+   does not help (device id matches), changing device does not help
+   (nickname matches). */
+function syncLedger() {
+  if (!S) return;
+  if (!S.ledger) S.ledger = {};
+  Object.keys(guestConns).forEach(function (gid) {
+    var e = guestConns[gid], s = e.seat >= 0 ? S.seats[e.seat] : null;
+    if (s) S.ledger[gid] = { name: s.name, stack: s.stack, rebuyUsed: !!s.rebuyUsed, eliminated: !!s.eliminated };
+  });
+  var hs = S.seats[S.hostSeat || 0];
+  if (myGuestId && hs)
+    S.ledger[myGuestId] = { name: hs.name, stack: hs.stack, rebuyUsed: !!hs.rebuyUsed, eliminated: !!hs.eliminated };
+}
+function ledgerFor(gid, name) {
+  if (!S || !S.ledger) return null;
+  if (S.ledger[gid]) return { key: gid, entry: S.ledger[gid] };
+  for (var k in S.ledger) if (S.ledger[k].name === name) return { key: k, entry: S.ledger[k] };
+  return null;
+}
+/* Host: guest join / leave / disconnect. A guest is keyed by the device id
+   stored on their phone, whichever transport (relay or PeerJS) they arrive
+   on, so retries, transport switches and full page reloads all land back
+   in the same seat. A disconnected seat is HELD (name, chips, hole cards)
+   for RESERVE_MS; only then does an AI fill it. */
+function seatOffline(s) {
+  return !!(s && !s.isAI && s.peerId && s.peerId !== "host" &&
+            guestConns[s.peerId] && !guestConns[s.peerId].online);
+}
+function markOffline(gid, announce) {
+  var entry = guestConns[gid];
+  if (!entry || !entry.online) return;
+  if (entry.seat < 0) { entry.online = false; entry.goneAt = Date.now(); return; }
+  entry.online = false;
+  entry.goneAt = announce ? (guestLastSeen[gid] || Date.now()) : Date.now();
+  entry.announced = !!announce;
+  if (announce && S) notifyAll(S.seats[entry.seat].name + " 已断线，座位保留中，牌局继续（保留 3 分钟）");
+  if (S && S.turn === entry.seat) armTurnTimer(entry.seat);
+  broadcast();
+}
+/* Any sign of life from a held seat (ping/action after a network flap, no
+   reload needed) puts them straight back in play. */
+function touchGuest(gid) {
+  guestLastSeen[gid] = Date.now();
+  var entry = guestConns[gid];
+  if (entry && entry.seat < 0) { entry.online = true; entry.goneAt = 0; return; }
+  if (entry && !entry.online) {
+    entry.online = true; entry.goneAt = 0;
+    if (entry.announced && S) notifyAll(S.seats[entry.seat].name + " 已回到牌桌");
+    entry.announced = false;
+    if (S && S.turn === entry.seat) armTurnTimer(entry.seat);
+    broadcast();
+  }
+}
+function welcomeMsg(seatIdx, resumed) {
   /* proof binds the host public key to knowledge of the room key, so a
      guest never derives a shared key with an impostor host */
-  return { type: "welcome", seat: seatIdx, view: buildView(seatIdx), hostPub: hostPubJwk,
+  return { type: "welcome", seat: seatIdx, resumed: !!resumed, view: buildView(seatIdx), hostPub: hostPubJwk,
            proof: macHex("welcome:" + seatIdx + ":" + pubJwkString(hostPubJwk)) };
 }
 function handleJoin(conn, name, gid, joinMsg) {
@@ -2236,30 +2676,104 @@ function handleJoin(conn, name, gid, joinMsg) {
     try { conn.send({ type: "wrongKey", nonce: joinMsg && joinMsg.nonce }); } catch (e) {}
     return;
   }
-  var existing = guestConns[gid];
-  if (existing) {
-    /* An established seat's ECDH key cannot be swapped by a rejoin: that is
-       how an observer would steal the seat's hole cards. The real guest
-       keeps the same key pair across retries, so this never blocks them. */
-    var newPubStr = pubJwkString(joinMsg.pub);
-    if (existing.pubStr && newPubStr !== existing.pubStr) return;
-    existing.conn = conn;
-    existing.rawSend = conn._rawSend;
-    guestLastSeen[gid] = Date.now();
-    setupGuestKey(existing, joinMsg.pub);
-    try { conn.send(welcomeMsg(existing.seat)); } catch (e) {}
+  if (S.banned && (S.banned[gid] || Object.keys(S.banned).some(function (k) { return S.banned[k] === name; }))) {
+    try { conn.send({ type: "kicked" }); } catch (e) {}
     return;
   }
+  var existing = guestConns[gid];
+  if (joinMsg.spectator && (!existing || existing.seat < 0)) {
+    /* Spectator: watches board and play, takes no seat, cannot act. */
+    if (!existing) {
+      existing = { conn: conn, rawSend: conn._rawSend, seat: -1, gid: gid, name: name,
+        aesKey: null, pubStr: "", keyReady: Promise.resolve(), queue: Promise.resolve(),
+        online: true, goneAt: 0, announced: false };
+      guestConns[gid] = existing;
+      toast(name + " 加入观战");
+    }
+    existing.conn = conn; existing.rawSend = conn._rawSend;
+    existing.online = true; existing.goneAt = 0; existing.announced = false; existing.name = name;
+    guestLastSeen[gid] = Date.now();
+    setupGuestKey(existing, joinMsg.pub);
+    try { conn.send(welcomeMsg(-1, true)); } catch (e) {}
+    try { conn.send({ type: "history", history: handHistory, stats: playerStats }); } catch (e) {}
+    saveHostSession(true);
+    return;
+  }
+  if (!existing) {
+    /* Same nickname + room code/key but a new device id (storage cleared,
+       another browser): if that player's seat is being held while they are
+       disconnected, put them back in it with their chips. */
+    for (var oldGid in guestConns) {
+      var cand = guestConns[oldGid];
+      if (!cand.online && !S.seats[cand.seat].isAI && S.seats[cand.seat].name === name) {
+        guestConns[gid] = cand;
+        delete guestConns[oldGid];
+        delete guestLastSeen[oldGid];
+        cand.gid = gid;
+        S.seats[cand.seat].peerId = gid;
+        existing = cand;
+        break;
+      }
+    }
+  }
+  if (existing) {
+    var wasOffline = !existing.online, wasAnnounced = !!existing.announced;
+    /* An ONLINE seat's ECDH key cannot be swapped by a rejoin: that is how
+       an observer would steal the seat's hole cards. A HELD seat can: the
+       returning device proved the room key and matched the held seat by
+       device id or nickname. */
+    var newPubStr = pubJwkString(joinMsg.pub);
+    if (!wasOffline && existing.pubStr && newPubStr !== existing.pubStr) return;
+    existing.conn = conn;
+    existing.rawSend = conn._rawSend;
+    existing.online = true; existing.goneAt = 0; existing.announced = false; existing.gid = gid;
+    guestLastSeen[gid] = Date.now();
+    if (S.seats[existing.seat].name !== name) S.seats[existing.seat].name = name;
+    setupGuestKey(existing, joinMsg.pub);
+    try { conn.send(welcomeMsg(existing.seat, true)); } catch (e) {}
+    try { conn.send({ type: "history", history: handHistory, stats: playerStats }); } catch (e) {}
+    if (wasOffline) {
+      if (S.turn === existing.seat) armTurnTimer(existing.seat);
+      if (wasAnnounced) notifyAll(name + " 已回到牌桌");
+      broadcast();
+    }
+    saveHostSession(true);
+    return;
+  }
+  /* One seat per device, one device per nickname: a nickname already at
+     the table (online, another device) cannot be taken over. */
+  for (var d = 0; d < 9; d++) {
+    var ds = S.seats[d];
+    if (!ds.isAI && ds.name === name && ds.peerId !== gid &&
+        (d === (S.hostSeat || 0) || (guestConns[ds.peerId] && guestConns[ds.peerId].online))) {
+      try { conn.send({ type: "duplicate" }); } catch (e) {}
+      return;
+    }
+  }
   var seatIdx = -1;
-  for (var i = 1; i < 9; i++) if (S.seats[i].isAI && !S.seats[i].eliminated) { seatIdx = i; break; }
-  if (seatIdx < 0) for (var j = 1; j < 9; j++) if (S.seats[j].isAI) { seatIdx = j; break; }
+  for (var i = 0; i < 9; i++) if (i !== (S.hostSeat || 0) && S.seats[i].isAI && !S.seats[i].eliminated) { seatIdx = i; break; }
+  if (seatIdx < 0) for (var j = 0; j < 9; j++) if (j !== (S.hostSeat || 0) && S.seats[j].isAI) { seatIdx = j; break; }
   if (seatIdx < 0) { try { conn.send({ type: "full" }); } catch (e) {} return; }
   var s = S.seats[seatIdx];
   var wasTurn = S.turn === seatIdx;
+  var led = ledgerFor(gid, name);
   s.isAI = false; s.peerId = gid; s.name = name;
-  s.rebuyUsed = false;   /* a newly seated player has their own one revive */
   s.hue = Math.floor(Math.random() * 360);
-  if (s.eliminated || s.stack <= 0) { s.stack = START_STACK; s.eliminated = false; }
+  if (led) {
+    /* Returning player: exact recorded chips, no fresh stack, no new revive. */
+    if (led.key !== gid) { S.ledger[gid] = led.entry; delete S.ledger[led.key]; }
+    led.entry.name = name;
+    s.stack = led.entry.stack;
+    s.rebuyUsed = !!led.entry.rebuyUsed;
+    s.eliminated = !!led.entry.eliminated;
+    if (S.phase !== "waiting" && S.phase !== "showdown" && S.phase !== "ended") {
+      s.inHand = false; s.folded = true; s.hole = [];   /* sit out the current hand */
+      if (wasTurn) { wasTurn = false; schedule(function () { proceed(seatIdx); }, 300); }
+    }
+  } else {
+    s.rebuyUsed = false;   /* a newly seated player has their own one revive */
+    if (s.eliminated || s.stack <= 0) { s.stack = START_STACK; s.eliminated = false; }
+  }
   /* avoid duplicate names with remaining AI */
   var used = S.seats.map(function (x) { return x.name; });
   S.seats.forEach(function (x) {
@@ -2269,30 +2783,31 @@ function handleJoin(conn, name, gid, joinMsg) {
     }
   });
   guestConns[gid] = { conn: conn, rawSend: conn._rawSend, seat: seatIdx, gid: gid,
-                      aesKey: null, pubStr: "", keyReady: Promise.resolve(), queue: Promise.resolve() };
+                      aesKey: null, pubStr: "", keyReady: Promise.resolve(), queue: Promise.resolve(),
+                      online: true, goneAt: 0, announced: false };
   guestLastSeen[gid] = Date.now();
   setupGuestKey(guestConns[gid], joinMsg.pub);
   try { conn.send(welcomeMsg(seatIdx)); } catch (e) {}
-  toast(name + " 加入了牌桌");
+  try { conn.send({ type: "history", history: handHistory, stats: playerStats }); } catch (e) {}
+  toast(name + (led ? " 回到牌桌，筹码 " + fmt(s.stack) : " 加入了牌桌"));
   Object.keys(guestConns).forEach(function (pid) {
-    if (pid !== gid) try { guestConns[pid].conn.send({ type: "notice", text: name + " 加入了牌桌" }); } catch (e) {}
+    if (pid !== gid) try { guestConns[pid].conn.send({ type: "notice", text: name + (led ? " 回到牌桌" : " 加入了牌桌") }); } catch (e) {}
   });
-  if (wasTurn) { /* cancel AI move, give the human their turn */
-    clearTimeout(aiTimer);
-    S.turnEndsAt = Date.now() + TURN_SECONDS * 1000;
-    var tok = handToken;
-    clearTimeout(turnTimer);
-    turnTimer = setTimeout(function () {
-      if (tok !== handToken || !S || S.turn !== seatIdx) return;
-      var toCall = S.currentBet - S.seats[seatIdx].bet;
-      applyAction(seatIdx, toCall > 0 ? "fold" : "check", 0);
-    }, TURN_SECONDS * 1000);
-  }
+  if (wasTurn) armTurnTimer(seatIdx);   /* cancel AI move, give the human their turn */
   broadcast();
+  saveHostSession(true);
 }
-function handleLeave(gid) {
+function handleLeave(gid, expired, reason) {
   var entry = guestConns[gid];
   if (!entry || !S) return;
+  if (entry.seat < 0) {   /* spectator leaves: no seat to fill */
+    delete guestConns[gid];
+    delete guestLastSeen[gid];
+    toast((entry.name || "观战玩家") + " 离开观战");
+    saveHostSession(true);
+    return;
+  }
+  syncLedger();   /* record exact chips: returning restores these, nothing more */
   delete guestConns[gid];
   delete guestLastSeen[gid];
   var s = S.seats[entry.seat];
@@ -2301,7 +2816,9 @@ function handleLeave(gid) {
   var p = shuffledPersonas(used)[0] || PERSONAS[0];
   s.isAI = true; s.peerId = null; s.name = p[0]; s.hue = p[1]; s.agg = p[2]; s.loose = p[3];
   s.rebuyUsed = false;   /* the replacement player has their own one revive */
-  toast(oldName + " 离开了牌桌");
+  s.sittingOut = false;
+  notifyAll(reason === "kick" ? oldName + "被房主移出牌桌"
+    : oldName + (expired ? " 断线超过 3 分钟，位置已补上" : " 离开了牌桌"));
   if (S.turn === entry.seat) {
     clearTimeout(turnTimer);
     var tok = handToken, idx = entry.seat;
@@ -2312,6 +2829,7 @@ function handleLeave(gid) {
     }, 900);
   }
   broadcast();
+  saveHostSession(true);
 }
 
 /* ================= Relay networking: MQTT over WebSocket =================
@@ -2509,8 +3027,11 @@ function netStart(topicHash, isHost, myId, willObj) {
       },
       onConnect: function () {
         if (net !== session) return;
-        if (session.isHost) netPublish(session.prefix + "all", { type: "hostAlive" });
-        else if (joinState && !joinState.joined) publishJoin();
+        if (session.isHost) {
+          netPublish(session.prefix + "all", { type: "hostAlive" });
+          broadcast();   /* anyone who missed state while we were down catches up */
+        }
+        else if (joinState) publishJoin();   /* reconnect = reclaim our seat */
       }
     });
     session.clients.push(client);
@@ -2528,6 +3049,7 @@ function netPublish(topic, obj) {
   obj._mid = net.myId + "-" + (++net.midSeq) + "-" + Math.floor(Math.random() * 1e9).toString(36);
   obj._from = net.myId;
   obj._seq = ++net.seq;
+  if (net.isHost) obj.epoch = hostEpoch;
   sealMac(obj);   /* authenticate with the room-key-derived MAC; key never sent */
   var str = JSON.stringify(obj), sent = 0;
   net.clients.forEach(function (c) { if (c.publish(topic, str)) sent++; });
@@ -2556,8 +3078,12 @@ function netOnMessage(topic, payload) {
     }
     return;
   }
-  /* Anti-replay: per-sender sequence numbers (hostGone will / wrongKey exempt) */
-  if (typeof msg._seq === "number" && msg.type !== "hostGone" && msg.type !== "wrongKey") {
+  /* Anti-replay: per-sender sequence numbers. Welcome/snapshot/history are
+     exempt: they are MAC-authenticated, queued behind async encryption, and
+     multi-broker delivery can reorder them behind later state messages —
+     dropping them would strand a returning guest without a seat restore. */
+  if (typeof msg._seq === "number" && msg.type !== "hostGone" && msg.type !== "wrongKey" &&
+      msg.type !== "welcome" && msg.type !== "snapshot" && msg.type !== "history") {
     if (net.isHost) {
       var from = String(msg._from || "");
       var attempt = typeof msg._attempt === "number" ? msg._attempt
@@ -2572,7 +3098,15 @@ function netOnMessage(topic, payload) {
       if (msg._seq <= (guestLastSeq[from] || 0)) return;
       guestLastSeq[from] = msg._seq;
     } else {
-      if (msg._from !== lastHostFrom) { lastHostFrom = msg._from; lastHostSeq = 0; }
+      if (msg._from !== lastHostFrom) {
+        var hostChanged = !!lastHostFrom;
+        lastHostFrom = msg._from; lastHostSeq = 0;
+        /* A new host took over: re-join so it welcomes us with its own key —
+           otherwise our hole cards and snapshots stay encrypted for the old
+           host and never decrypt. */
+        if (hostChanged && role === "guest" && myGuestId && joinState && joinState.joined)
+          setTimeout(function () { if (role === "guest") publishJoin(); }, 300);
+      }
       if (msg._seq <= lastHostSeq) return;
       lastHostSeq = msg._seq;
     }
@@ -2599,14 +3133,26 @@ function mqttConnWrapper(gid) {
 }
 function hostNetSetup(topicHash) {
   var hostId = randomId();
-  netStart(topicHash, true, hostId, { type: "hostGone", _from: hostId, _mid: hostId + "-will" });
+  netStart(topicHash, true, hostId, { type: "hostGone", epoch: hostEpoch, _from: hostId, _mid: hostId + "-will" });
   net.heartbeat = setInterval(function () {
     if (!net || !net.isHost) return;
     netPublish(net.prefix + "all", { type: "hostAlive" });
     var now = Date.now();
     Object.keys(guestConns).forEach(function (gid) {
-      if (guestLastSeen[gid] && now - guestLastSeen[gid] > 45000) handleLeave(gid);
+      var entry = guestConns[gid];
+      if (entry.online) {
+        /* Phone froze / lost network: hold the seat, don't AI-fill it. */
+        if (guestLastSeen[gid] && now - guestLastSeen[gid] > OFFLINE_AFTER_MS) markOffline(gid, true);
+      } else if (now - (entry.goneAt || now) > RESERVE_MS) {
+        handleLeave(gid, true);   /* held long enough: an AI fills the seat */
+      } else if (!entry.announced && now - (entry.goneAt || now) > 15000) {
+        entry.announced = true;
+        if (S) notifyAll(S.seats[entry.seat].name + " 已断线，座位保留中，牌局继续（保留 3 分钟）");
+        broadcast();
+      }
     });
+    saveHostSession();
+    sendSnapshots();
   }, 6000);
   updateRoomChip();
   setTimeout(function () {
@@ -2617,28 +3163,36 @@ function hostNetSetup(topicHash) {
 function hostOnGuestMessage(msg) {
   if (!S || !msg._from) return;
   var gid = String(msg._from).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32);
-  guestLastSeen[gid] = Date.now();
   var entry = guestConns[gid];
-  if (entry && msg.type !== "leave" && msg.type !== "join") {
+  if (msg.type === "join") {
+    guestLastSeen[gid] = Date.now();
+    handleJoin(mqttConnWrapper(gid), String(msg.name || "玩家").slice(0, 8), gid, msg);
+    return;
+  }
+  if (msg.type === "away") {   /* page hidden/refreshing: hold the seat quietly */
+    guestLastSeen[gid] = Date.now();
+    markOffline(gid, false);
+    return;
+  }
+  if (msg.type === "leave") { handleLeave(gid); return; }
+  touchGuest(gid);   /* sign of life: a held seat is back in play */
+  entry = guestConns[gid];
+  if (entry) {
     entry.conn = mqttConnWrapper(gid);   /* latest transport wins */
     entry.rawSend = entry.conn._rawSend;
   }
-  if (msg.type === "join") {
-    handleJoin(mqttConnWrapper(gid), String(msg.name || "玩家").slice(0, 8), gid, msg);
-  } else if (msg.type === "action") {
+  if (msg.type === "action") {
     if (entry) applyAction(entry.seat, msg.action, msg.amount);
     else mqttConnWrapper(gid).send({ type: "needRejoin" });
   } else if (msg.type === "nextHand") {
-    if (entry && S.phase === "showdown") startHand();
+    if (entry && entry.seat >= 0 && S.phase === "showdown") startHand();
   } else if (msg.type === "chat") {
-    if (entry) sendChat(entry.seat, String(msg.text || "").slice(0, 30));
+    if (entry && entry.seat >= 0) sendChat(entry.seat, String(msg.text || "").slice(0, 30));
   } else if (msg.type === "ping") {
     if (!entry) mqttConnWrapper(gid).send({ type: "needRejoin" });
   } else if (msg.type === "sync") {
     if (entry) entry.conn.send({ type: "state", view: buildView(entry.seat) });
     else mqttConnWrapper(gid).send({ type: "needRejoin" });
-  } else if (msg.type === "leave") {
-    handleLeave(gid);
   }
 }
 
@@ -2650,10 +3204,47 @@ function guestSend(obj) {
   if (net) { netPublish(net.prefix + "h", obj); return; }
   if (hostConn) { try { hostConn.send(obj); } catch (e) {} }
 }
-function publishJoin() {
-  /* No room key in the message: the relay MAC (keyed by code+key) is the proof */
-  if (net && joinState) netPublish(net.prefix + "h",
-    { type: "join", name: joinState.name, pub: myPubJwk, nonce: joinState.nonce, attempt: joinState.attempt });
+function publishJoin(force) {
+  /* No room key in the message: the relay MAC (keyed by code+key) is the proof.
+     Throttled: five brokers reconnecting at once must not spam joins. */
+  if (!net || !joinState) return;
+  var now = Date.now();
+  if (!force && joinState.lastJoinAt && now - joinState.lastJoinAt < 2500) return;
+  joinState.lastJoinAt = now;
+  netPublish(net.prefix + "h",
+    { type: "join", name: joinState.name, pub: myPubJwk, nonce: joinState.nonce, attempt: joinState.attempt,
+      spectator: !!joinState.spectator });
+}
+/* Reconnect banner + "back at the table" confirmation */
+function showNetBanner(text, since) {
+  var el = $("netBanner");
+  if (joinState && role === "guest") {
+    joinState.bannerBase = text;
+    var start = since || Date.now();
+    joinState.offlineSince = joinState.offlineSince ? Math.min(joinState.offlineSince, start) : start;
+    text = bannerCountdownText();
+  }
+  if (el.textContent !== text) el.textContent = text;
+  el.classList.remove("hidden");
+}
+function bannerCountdownText() {
+  if (!joinState || !joinState.bannerBase) return "";
+  if (!joinState.offlineSince) return joinState.bannerBase;
+  var remain = RESERVE_MS - (Date.now() - joinState.offlineSince);
+  return joinState.bannerBase + (remain > 0
+    ? "（座位保留还剩 " + clockText(remain) + "）"
+    : "（保留时间已过，回来后重新入座）");
+}
+function hideNetBanner() {
+  $("netBanner").classList.add("hidden");
+  if (joinState) { joinState.offlineSince = 0; joinState.bannerBase = ""; }
+}
+function guestBackOnline() {
+  hideNetBanner();
+  if (joinState && joinState.needResumeToast && joinState.joined) {
+    joinState.needResumeToast = false;
+    toast("已回到牌桌，座位和筹码已恢复", 3600);
+  }
 }
 function setJoinStatus(text, bad, showRetry) {
   var el = $("joinStatus");
@@ -2665,11 +3256,13 @@ function setJoinStatus(text, bad, showRetry) {
 function refreshJoinStatus() {
   if (!joinState || joinState.joined || joinState.timedOut) return;
   var secs = Math.max(0, Math.ceil((joinState.deadline - Date.now()) / 1000));
-  if (joinState.hostSeen) setJoinStatus("已找到房主，正在入座…", false, false);
+  var head = joinState.resuming ? "正在恢复座位…" : "";
+  if (joinState.hostSeen)
+    setJoinStatus(head + "已找到房主，" + (joinState.resuming ? "马上回到牌桌" : "正在入座…"), false, false);
   else if (net && net.connectedCount > 0)
-    setJoinStatus("已连上中转通道（" + net.connectedCount + "/" + MQTT_BROKERS.length +
+    setJoinStatus(head + "已连上中转通道（" + net.connectedCount + "/" + MQTT_BROKERS.length +
       "），等待房主回应…（还等 " + secs + " 秒）", false, false);
-  else setJoinStatus("正在连接中转通道…（还等 " + secs + " 秒）", false, false);
+  else setJoinStatus(head + "正在连接中转通道…（还等 " + secs + " 秒）", false, false);
 }
 function stopJoinRepeat() {
   if (!joinState) return;
@@ -2684,7 +3277,10 @@ function onJoinTimeout() {
   $("btnJoin").disabled = false;
   $("btnJoin").textContent = "加入房间";
   var msg;
-  if (!net || net.connectedCount === 0)
+  if (joinState.resuming)
+    msg = "还没连上房主。你的座位和筹码在房主那边保留 3 分钟，后台仍在自动重试，连上会自动回到牌桌。确认房主页面还开着、房间号 " +
+      joinState.code + " 和密钥无误，也可以点重新连接。";
+  else if (!net || net.connectedCount === 0)
     msg = "连不上中转通道：检查网络，切换 WiFi / 手机流量后再点重新连接。后台仍在自动重试，连上会自动入座。";
   else if (!joinState.hostSeen)
     msg = "已连上中转通道，但房主没有回应：确认房间号 " + joinState.code +
@@ -2694,15 +3290,15 @@ function onJoinTimeout() {
   setJoinStatus(msg, true, true);
   toast("连接超时，可点重新连接");
 }
-function startJoin(name, code, key) {
+function startJoin(name, code, key, spectator) {
   if (net) netClose();
   if (peer) { try { peer.destroy(); } catch (e) {} peer = null; hostConn = null; }
   if (joinState) {
     stopJoinRepeat();
     clearInterval(joinState.pingTimer);
-    clearTimeout(joinState.hostGoneTimer);
-    clearTimeout(joinState.hostGoneFinal);
+    clearInterval(joinState.bannerTimer);
   }
+  hideNetBanner();
   joinedVia = "";
   var attempt = ++joinAttempt;
   sharedKey = null; hostPubStr = "";
@@ -2711,14 +3307,23 @@ function startJoin(name, code, key) {
   guestViewQueue = Promise.resolve();
   lastHostSeq = 0; lastHostFrom = "";
   deriveRoomMacKey(code, key);
-  if (!myGuestId) myGuestId = randomId();   /* stable across retries: never two seats */
+  /* No registration: this phone's stored device id is recognised, so a
+     freeze / refresh / network drop returns to the same seat. */
+  var sess = loadSession();
+  var resuming = !!(sess && sess.role === "guest" && sess.code === code && sess.key === key);
+  var dev = loadDevice();
+  if (sess && sess.gid) myGuestId = sess.gid;
+  else if (dev && dev.gid) myGuestId = dev.gid;
+  if (!myGuestId) myGuestId = randomId();
   joinState = { name: name, code: code, key: key, nonce: randomId(), attempt: attempt, joined: false, hostSeen: false, timedOut: false,
+                resuming: resuming, needResumeToast: resuming, lastJoinAt: 0, spectator: !!spectator,
                 deadline: Date.now() + 30000, repeatTimer: null, countTimer: null,
-                timeoutTimer: null, pingTimer: null, hostGoneTimer: null, hostGoneFinal: null };
+                timeoutTimer: null, pingTimer: null };
   role = "guest"; roomCode = code; roomKey = key; roomHash = ""; myName = name;
+  hostSeenAt = Date.now();
   $("btnJoin").disabled = true;
-  $("btnJoin").textContent = "连接中…";
-  setJoinStatus("正在连接牌桌…", false, false);
+  $("btnJoin").textContent = resuming ? "恢复中…" : "连接中…";
+  setJoinStatus(resuming ? "正在恢复座位…（房间 " + code + "）" : "正在连接牌桌…", false, false);
   joinState.repeatTimer = setInterval(function () {
     if (joinState && !joinState.joined) publishJoin();   /* auto-retry until seated */
   }, 3000);
@@ -2728,15 +3333,35 @@ function startJoin(name, code, key) {
   /* Derive the hashed topic name and make this guest's ECDH key pair, then
      connect. Both fall back gracefully without WebCrypto (pure-JS hash,
      no key pair -> hole cards sent only to their owner as before). */
-  Promise.all([roomTopicHash(code, key), myKeyPair ? Promise.resolve(null) : generateEcdh()]).then(function (res) {
+  Promise.all([roomTopicHash(code, key), ensureGuestKey()]).then(function (res) {
     if (attempt !== joinAttempt || !joinState || role !== "guest") return;
     roomHash = res[0];
-    if (res[1]) { myKeyPair = res[1].pair; myPubJwk = res[1].pubJwk; }
+    saveGuestSession();   /* remember this device + room for the next return */
     netStart(roomHash, false, myGuestId, null);
     publishJoin();
     startPeerJoin(name, roomHash);   /* optional direct fallback in parallel */
     refreshJoinStatus();
   }).catch(function () { /* hash/keygen fall back internally; nothing to do */ });
+}
+/* This device's key pair: restored from local storage when present, so the
+   host recognises the same player and hole cards still decrypt. */
+function ensureGuestKey() {
+  if (myKeyPair) return Promise.resolve(null);
+  var sess = loadSession();
+  function adopt(r) {
+    if (r) {
+      myKeyPair = r.pair; myPubJwk = r.pubJwk;
+      myPrivJwk = r.privJwk || (stored && stored.privJwk) || null;
+    }
+    return r;
+  }
+  var dev = loadDevice();
+  var stored = (sess && sess.role === "guest" && sess.privJwk) ? sess : dev;
+  if (stored && stored.privJwk && stored.pubJwk)
+    return importEcdh(stored.privJwk, stored.pubJwk).then(function (r) {
+      return r ? adopt(r) : generateEcdh().then(adopt);
+    });
+  return generateEcdh().then(adopt);
 }
 function startPeerJoin(name, topicHash) {
   if (typeof Peer === "undefined") return;
@@ -2751,6 +3376,7 @@ function startPeerJoin(name, topicHash) {
         var nonce = joinState && joinState.nonce;
         hostConn.send({ type: "join", name: name, gid: myGuestId, pub: myPubJwk, nonce: nonce,
                         attempt: joinState && joinState.attempt,
+                        spectator: !!(joinState && joinState.spectator),
                         proof: macHex("join:" + myGuestId + ":" + nonce + ":" + pubJwkString(myPubJwk)) });
       } catch (e) {}
     }
@@ -2760,7 +3386,7 @@ function startPeerJoin(name, topicHash) {
       if (msg.type === "welcome" || msg.type === "state") guestQueueView(msg, "peer");
       else if (msg.type === "chat") showBubble(msg.seat, msg.text, "chat");
       else if (msg.type === "notice") toast(msg.text);
-      else if (msg.type === "full" || msg.type === "wrongKey") guestOnHostMessage(msg);
+      else if (msg.type === "full" || msg.type === "wrongKey" || msg.type === "duplicate" || msg.type === "snapshot" || msg.type === "history" || msg.type === "kicked") guestOnHostMessage(msg);
       else if (msg.type === "needRejoin" && joinedVia === "peer") sendPeerJoin();
     });
     hostConn.on("close", function () {
@@ -2796,7 +3422,7 @@ function guestQueueView(msg, via) {
       return derive.then(function (ok) {
         if (!ok || attempt !== joinAttempt) return null;   /* repeat join will re-welcome */
         return decryptViewIfNeeded(msg.view).then(function (renderable) {
-          if (renderable && attempt === joinAttempt) guestOnWelcome(msg.seat, msg.view, via);
+          if (renderable && attempt === joinAttempt) guestOnWelcome(msg.seat, msg.view, via, msg.resumed);
         });
       });
     }
@@ -2805,9 +3431,9 @@ function guestQueueView(msg, via) {
     if (via === "peer" && joinedVia !== "peer") return null;
     return decryptViewIfNeeded(msg.view).then(function (renderable) {
       if (!renderable || attempt !== joinAttempt) return;   /* key not ready: ignore, sync/next broadcast covers us */
-      V = msg.view; mySeat = V.yourSeat; viewReceivedAt = Date.now();
+      V = msg.view; mySeat = V.yourSeat; viewReceivedAt = Date.now(); hostSeenAt = Date.now();
       if (joinState) joinState.joined = true;
-      cancelHostGone();
+      guestBackOnline();
       render();
     });
   }).catch(function () { /* keep the queue alive */ });
@@ -2815,20 +3441,21 @@ function guestQueueView(msg, via) {
 function guestOnWrongKey(msg) {
   if (!joinState || joinState.joined) return;
   if (msg.nonce && joinState.nonce && msg.nonce !== joinState.nonce) return;   /* stale attempt */
+  if (joinState.resuming) clearSession();   /* stored room no longer matches: stop auto-restoring it */
   stopJoinRepeat();
   $("btnJoin").disabled = false;
   $("btnJoin").textContent = "加入房间";
   setJoinStatus("房间密钥不对，请向房主确认", true, true);
   $("keyInput").focus();
 }
-function guestOnWelcome(seat, view, via) {
+function guestOnWelcome(seat, view, via, resumed) {
   if (joinedVia === "mqtt" && via === "peer") return;   /* relay already won */
   var first = !joinState || !joinState.joined;
   joinedVia = via;
   if (joinState) joinState.joined = true;
   stopJoinRepeat();
-  cancelHostGone();
-  mySeat = seat; V = view; viewReceivedAt = Date.now();
+  mySeat = seat; V = view; viewReceivedAt = Date.now(); hostSeenAt = Date.now();
+  saveGuestSession();
   enterGame();
   updateRoomChip();
   render();
@@ -2841,51 +3468,171 @@ function guestOnWelcome(seat, view, via) {
   }
   startGuestPing();
   guestSend({ type: "sync" });   /* fresh state now that our key is derived */
-  if (first) toast("已加入牌桌，下一手开始参战");
+  probingHost = null;
+  if (seat < 0) {
+    hideNetBanner();
+    if (joinState) joinState.needResumeToast = false;
+    if (first) toast("观战中，只能看不能操作", 3200);
+  } else if (resumed) guestBackOnline();   /* "已回到牌桌，座位和筹码已恢复" */
+  else {
+    hideNetBanner();
+    if (joinState) joinState.needResumeToast = false;
+    if (first) toast("已加入牌桌，下一手开始参战");
+  }
 }
 function startGuestPing() {
   if (!joinState || joinState.pingTimer) return;
+  if (!joinState.bannerTimer) joinState.bannerTimer = setInterval(function () {
+    var el = $("netBanner");
+    if (!el.classList.contains("hidden") && joinState && joinState.offlineSince) {
+      var text = bannerCountdownText();
+      if (el.textContent !== text) el.textContent = text;
+    }
+  }, 1000);
   joinState.pingTimer = setInterval(function () {
     guestSend({ type: "ping" });
+    if (!joinState || !joinState.joined) return;
+    if (Date.now() - hostSeenAt > 20000) {
+      /* Network dropped or host page froze: keep reclaiming our seat.
+         The host holds it for 3 minutes, so this lands back in place.
+         If the host stays gone, the next human in line takes over as
+         host from the encrypted snapshot (rank-delayed so exactly one
+         successor acts; a returning host cancels this by reappearing). */
+      showNetBanner("连接中断，正在重连…你的座位和筹码已保留", hostSeenAt);
+      joinState.needResumeToast = true;
+      publishJoin();
+      if (lastSnapshot && Date.now() - hostSeenAt > 25000) {
+        var cands = (lastSnapshot.guests || []).filter(function (g) { return g.online; })
+          .sort(function (a, b) { return a.seat - b.seat; });
+        var rank = -1;
+        cands.forEach(function (g, i) { if (g.gid === myGuestId) rank = i; });
+        if (rank < 0) rank = cands.length;
+        if (Date.now() - hostSeenAt > 25000 + rank * 12000) becomeHost(lastSnapshot);
+      }
+    } else if (!$("netBanner").classList.contains("hidden")) {
+      publishJoin();   /* host is back but our seat is not restored yet */
+    }
     if (Date.now() - viewReceivedAt > 20000) guestSend({ type: "sync" });
   }, 8000);
 }
-function onHostGone(explicit) {
+/* Host exited or vanished: the next human at the table takes over as host
+   (dealing, accounting, AI) from the encrypted snapshot. Chips, cards,
+   ledger and the held seats all carry over; the old host's seat is held
+   for 3 minutes like any disconnected player. */
+function becomeHost(snap) {
+  if (role !== "guest" || !snap || !snap.state || mySeat < 0) return false;
+  var oldHostSeat = typeof snap.hostSeat === "number" ? snap.hostSeat : 0;
+  if (joinState) {
+    stopJoinRepeat();
+    clearInterval(joinState.pingTimer);
+    clearInterval(joinState.bannerTimer);
+    joinState = null;
+  }
+  if (peer) { try { peer.destroy(); } catch (e) {} peer = null; hostConn = null; }
+  joinedVia = "";
+  S = snap.state;
+  if (!S.ledger) S.ledger = {};
+  if (Array.isArray(snap.history)) handHistory = snap.history;
+  if (snap.stats) playerStats = snap.stats;
+  S.hostSeat = mySeat;
+  hostEpoch = (snap.epoch || 0) + 1;
+  hostKeyPair = myKeyPair; hostPubJwk = myPubJwk; hostPrivJwk = myPrivJwk;
+  role = "host";
+  guestConns = {}; guestLastSeen = {};
+  (snap.guests || []).forEach(function (g) {
+    if (g.gid === myGuestId) return;
+    guestConns[g.gid] = { conn: mqttConnWrapper(g.gid), rawSend: null, seat: g.seat, gid: g.gid,
+      aesKey: null, pubStr: g.pubStr || "", keyReady: Promise.resolve(), queue: Promise.resolve(),
+      online: false, goneAt: Date.now(), announced: false };
+    guestLastSeen[g.gid] = Date.now();
+    if (S.seats[g.seat]) S.seats[g.seat].peerId = g.gid;
+  });
+  if (snap.hostGid && snap.hostGid !== myGuestId && oldHostSeat !== mySeat && S.seats[oldHostSeat]) {
+    guestConns[snap.hostGid] = { conn: mqttConnWrapper(snap.hostGid), rawSend: null, seat: oldHostSeat,
+      gid: snap.hostGid, aesKey: null, pubStr: "", keyReady: Promise.resolve(), queue: Promise.resolve(),
+      online: false, goneAt: Date.now(), announced: true };
+    guestLastSeen[snap.hostGid] = Date.now();
+    S.seats[oldHostSeat].peerId = snap.hostGid;
+  }
+  S.seats[mySeat].peerId = "host";
+  S.seats[mySeat].isAI = false;
+  S.levelEndsAt += Math.max(0, Date.now() - (snap.at || Date.now()));
+  /* Hidden cards were withheld from the snapshot on purpose, so a hand in
+     progress cannot continue honestly: void it, refund every chip put in,
+     and redeal. Nobody loses chips to the transfer. */
+  var voided = S.phase === "preflop" || S.phase === "flop" || S.phase === "turn" || S.phase === "river";
+  if (voided) {
+    S.seats.forEach(function (seat) {
+      seat.stack += seat.totalBet || 0;
+      seat.bet = 0; seat.totalBet = 0; seat.hole = [];
+      seat.inHand = false; seat.folded = false; seat.allIn = false; seat.acted = false;
+      seat.lastAction = ""; seat.won = 0;
+    });
+    S.board = []; S.pot = 0; S.currentBet = 0; S.turn = -1;
+    S.phase = "waiting"; S.banner = ""; S.bannerSub = "";
+    syncLedger();
+  }
+  progress();
+  enterGame();
+  updateRoomChip();
+  broadcast();
+  if (voided || S.phase === "showdown" || S.phase === "waiting") schedule(startHand, voided ? 3000 : 5000);
+  else if (S.phase !== "ended") schedule(function () { proceed(S.dealer); }, 900);
+  Object.keys(guestConns).forEach(function (gid) {
+    var e = guestConns[gid];
+    if (e.pubStr) { try { setupGuestKey(e, JSON.parse(e.pubStr)); } catch (err) {} }
+  });
+  hostNetSetup(roomHash);
+  hostPeerSetup(roomHash);
+  broadcast();
+  notifyAll("房主已转给 " + myName + "，牌局继续" + (voided ? "（当前手作废，筹码已退回，重新发牌）" : ""));
+  hideNetBanner();
+  toast("房主已转给你，牌局继续", 4000);
+  saveDevice();
+  saveHostSession(true);
+  return true;
+}
+function onHostGone(explicit, epoch, msg) {
+  if (typeof epoch === "number" && epoch < lastHostEpoch) return;   /* stale will from the host's previous page */
   if (!joinState || !joinState.joined) {
     if (joinState) { joinState.hostSeen = false; refreshJoinStatus(); }
     return;
   }
   if (explicit) {
+    if (msg && msg.transferTo === myGuestId && lastSnapshot && becomeHost(lastSnapshot)) return;
+    if (msg && msg.transferTo) {
+      /* A successor is taking over: stay seated, keep reclaiming our seat. */
+      showNetBanner("房主已转给 " + (msg.transferToName || "下一位玩家") + "，正在接手…你的座位和筹码已保留");
+      joinState.needResumeToast = true;
+      publishJoin(true);
+      return;
+    }
+    clearSession();
     toast("房主已离开，牌桌散了");
     setTimeout(function () { location.reload(); }, 1500);
     return;
   }
-  /* A dropped broker fires the host's will even if the host is still there
-     on another broker, so give the host a grace period to reappear. */
-  if (joinState.hostGoneTimer) return;
-  publishJoin();
-  joinState.hostGoneTimer = setTimeout(function () { toast("房主连接中断，等待房主重连…"); }, 8000);
-  joinState.hostGoneFinal = setTimeout(function () {
-    toast("房主已离开，牌桌散了");
-    setTimeout(function () { location.reload(); }, 1500);
-  }, 30000);
-}
-function cancelHostGone() {
-  if (!joinState) return;
-  clearTimeout(joinState.hostGoneTimer);
-  clearTimeout(joinState.hostGoneFinal);
-  joinState.hostGoneTimer = null;
-  joinState.hostGoneFinal = null;
+  /* Host page froze / refreshed / lost network (or one broker dropped and
+     fired the will). Do NOT throw the player out: the host restores the
+     room on return and our seat is held, so keep reclaiming it. */
+  showNetBanner("房主连接中断，等待房主重连…你的座位和筹码已保留");
+  joinState.needResumeToast = true;
+  publishJoin(true);
 }
 function guestOnHostMessage(msg) {
+  if (typeof msg.epoch === "number" && msg.epoch > lastHostEpoch) lastHostEpoch = msg.epoch;
   if (msg.type === "hostAlive") {
+    hostSeenAt = Date.now();
+    if (probingHost && typeof msg.epoch === "number" && msg.epoch >= (probingHost.epoch || 0)) {
+      probingHost = null;   /* a successor is hosting: reclaim our seat as guest */
+      publishJoin(true);
+    }
     if (joinState) {
       joinState.hostSeen = true;
       if (!joinState.joined) refreshJoinStatus();
     }
-    cancelHostGone();
   } else if (msg.type === "hostGone") {
-    onHostGone(!!msg.explicit);
+    onHostGone(!!msg.explicit, msg.epoch, msg);
   } else if (msg.type === "welcome" || msg.type === "state") {
     guestQueueView(msg, "mqtt");
   } else if (msg.type === "wrongKey") {
@@ -2899,10 +3646,50 @@ function guestOnHostMessage(msg) {
       stopJoinRepeat();
       $("btnJoin").disabled = false;
       $("btnJoin").textContent = "加入房间";
-      setJoinStatus("这桌已经坐满 9 个人了。等有人离开后再点重新连接。", true, true);
+      setJoinStatus("这桌已经坐满 9 个人了。可以点“观战加入”只看不打，或等有人离开后再点重新连接。", true, true);
     } else toast("这桌已经坐满 9 个人了");
+  } else if (msg.type === "snapshot") {
+    hostSeenAt = Date.now();
+    if (sharedKey && msg.enc) {
+      decryptJson(sharedKey, msg.enc).then(function (snapStr) {
+        if (!snapStr) return;
+        try {
+          var snap = JSON.parse(snapStr);
+          if (snap && snap.state && (!lastSnapshot ||
+              (snap.epoch || 0) > (lastSnapshot.epoch || 0) ||
+              ((snap.epoch || 0) === (lastSnapshot.epoch || 0) && (snap.at || 0) >= (lastSnapshot.at || 0))))
+            lastSnapshot = snap;
+        } catch (e) {}
+      });
+    }
+  } else if (msg.type === "kicked") {
+    clearSession();
+    if (joinState && joinState.joined) {
+      toast("你已被房主移出牌桌", 3000);
+      setTimeout(function () { location.reload(); }, 1600);
+    } else if (joinState) {
+      stopJoinRepeat();
+      $("btnJoin").disabled = false;
+      $("btnJoin").textContent = "加入房间";
+      setJoinStatus("你已被房主移出这桌，不能再加入。", true, false);
+    }
+  } else if (msg.type === "history") {
+    if (Array.isArray(msg.history)) handHistory = msg.history;
+    if (msg.stats && typeof msg.stats === "object") playerStats = msg.stats;
+    if (!$("historyWrap").classList.contains("hidden")) renderHistory();
+  } else if (msg.type === "duplicate") {
+    if (joinState && !joinState.joined) {
+      stopJoinRepeat();
+      $("btnJoin").disabled = false;
+      $("btnJoin").textContent = "加入房间";
+      setJoinStatus("这个昵称已在牌桌上。换个昵称，或等对方离开后再点重新连接。", true, true);
+    }
   } else if (msg.type === "needRejoin") {
-    if (joinState && joinState.joined) publishJoin();
+    if (joinState && joinState.joined) {
+      showNetBanner("正在恢复座位…");
+      joinState.needResumeToast = true;
+      publishJoin(true);
+    }
   }
 }
 
@@ -2928,13 +3715,18 @@ function hostPeerSetup(topicHash) {
       }
       var gid2 = conn._gid || conn.peer;
       var entry = guestConns[gid2];
+      if (msg.type === "away") {
+        if (entry && entry.conn === conn._wrapped) markOffline(gid2, false);
+        return;
+      }
+      if (msg.type !== "leave") touchGuest(gid2);
+      entry = guestConns[gid2];
       if (entry && conn._wrapped) {
         entry.conn = conn._wrapped; entry.rawSend = conn._wrapped._rawSend;
-        guestLastSeen[gid2] = Date.now();
       }
       if (msg.type === "action") { if (entry) applyAction(entry.seat, msg.action, msg.amount); }
-      else if (msg.type === "nextHand") { if (entry && S.phase === "showdown") startHand(); }
-      else if (msg.type === "chat") { if (entry) sendChat(entry.seat, String(msg.text || "").slice(0, 30)); }
+      else if (msg.type === "nextHand") { if (entry && entry.seat >= 0 && S.phase === "showdown") startHand(); }
+      else if (msg.type === "chat") { if (entry && entry.seat >= 0) sendChat(entry.seat, String(msg.text || "").slice(0, 30)); }
       else if (msg.type === "ping") { if (!entry) try { conn.send({ type: "needRejoin" }); } catch (e) {} }
       else if (msg.type === "sync") { if (entry) try { entry.conn.send({ type: "state", view: buildView(entry.seat) }); } catch (e) {} }
       else if (msg.type === "leave") { if (entry && entry.conn === conn._wrapped) handleLeave(gid2); }
@@ -2942,7 +3734,8 @@ function hostPeerSetup(topicHash) {
     function gone() {
       var gid3 = conn._gid || conn.peer;
       var e = guestConns[gid3];
-      if (e && e.conn === conn._wrapped) handleLeave(gid3);   /* only if this transport is the live one */
+      /* Transport dropped != player left: hold the seat for RESERVE_MS. */
+      if (e && e.conn === conn._wrapped) markOffline(gid3, false);
     }
     conn.on("close", gone);
     conn.on("error", gone);
@@ -2988,7 +3781,7 @@ function winningCards() {
    highlight on two existing seat elements; cards animate only when a slot's
    card actually changes. */
 var seatEls = [], betEls = [], boardEls = [], heroEls = [], seatsBuiltFor = null;
-var renderLevel = -1;
+var renderLevel = "";
 function setText(el, txt) { if (el._txt !== txt) { el._txt = txt; el._html = null; el.textContent = txt; } }
 function setHTML(el, html) { if (el._html !== html) { el._html = html; el._txt = null; el.innerHTML = html; } }
 function setVis(el, on) {
@@ -3042,7 +3835,7 @@ function buildTableDOM() {
     var pos = positions[rel];
     var seat = document.createElement("div");
     seat.className = "seat" + (rel === 4 || rel === 5 ? " top-seat" : "");
-    seat.setAttribute("data-seat", (mySeat + rel) % 9);
+    seat.setAttribute("data-seat", ((mySeat >= 0 ? mySeat : 0) + rel) % 9);
     seat.style.left = pos.x + "%"; seat.style.top = pos.y + "%";
     seat.innerHTML =
       '<div class="bubble off"></div>' +
@@ -3052,9 +3845,14 @@ function buildTableDOM() {
       '<div class="nameplate"><div class="nm"></div><div class="stk num"></div></div>' +
       '<div class="turn-bar"><i></i></div>' +
       '<div class="seat-extra"><div class="hand-name"></div><div class="win-amt num"></div></div>';
+    seat.addEventListener("click", function (e) {
+      if (role !== "host" || !S) return;
+      var idx = +e.currentTarget.getAttribute("data-seat");
+      if (idx !== mySeat) openGrant(idx);
+    });
     seatsBox.appendChild(seat);
     var mini = seat.querySelector(".mini-cards");
-    if (rel === 0) mini.style.display = "none";   /* hero's cards are the big ones */
+    if (rel === 0 && mySeat >= 0) mini.style.display = "none";   /* hero's cards are the big ones */
     seatEls.push({
       root: seat,
       bubble: seat.querySelector(".bubble"),
@@ -3081,15 +3879,22 @@ function buildTableDOM() {
 }
 function render() {
   if (!V) return;
+  applyTheme(V.theme);
   detectAnnouncements();
   buildTableDOM();
   var winCards = winningCards();
   var lv = LEVELS[V.level];
-  if (renderLevel !== V.level) {
-    renderLevel = V.level;
+  var paceObj = paceById(V.pace);
+  var levelKey = V.level + "|" + (V.pace || "");
+  if (renderLevel !== levelKey) {
+    renderLevel = levelKey;
     $("levelInfo").innerHTML = "<b>L" + (V.level + 1) + "</b> " + fmt(lv.sb) + "/" + fmt(lv.bb) +
+      (paceObj ? " · " + paceObj.label : "") +
       (V.level >= 7 ? " · ante" : "") +
-      ' · <span id="levelClock">' + clockText(levelMsLeft()) + "</span>";
+      ' · <span class="hide-mobile">升盲 </span><span id="levelClock">' + clockText(levelMsLeft()) + "</span>";
+    $("levelInfo").title = paceObj
+      ? "盲注节奏：" + paceObj.label + "（" + paceObj.mins + " 分钟一级），倒计时结束升盲"
+      : "倒计时结束升盲";
   }
   setText($("potAmt"), fmt(V.pot));
   setHTML($("potChips"), V.pot > 0
@@ -3112,14 +3917,15 @@ function render() {
   /* seats, rotated so hero is at bottom; elements persist across renders */
   var now = Date.now();
   for (var rel = 0; rel < 9; rel++) {
-    var idx = (mySeat + rel) % 9;
+    var idx = ((mySeat >= 0 ? mySeat : 0) + rel) % 9;
     var s = V.seats[idx];
     var ref = seatEls[rel];
-    var isHero = rel === 0;
+    var isHero = rel === 0 && mySeat >= 0;
     var cls = "seat" + (isHero ? " hero-seat" : "") + (rel === 4 || rel === 5 ? " top-seat" : "") +
       (V.turn === idx ? " turn" : "") +
       (s.folded && s.inHand ? " folded" : "") +
       (s.eliminated ? " eliminated" : "") +
+      (s.offline ? " offline" : "") +
       (s.won > 0 ? " winner" : "");
     if (ref.root._cls !== cls) { ref.root._cls = cls; ref.root.className = cls; }
     /* action / chat bubble: pop only when its text actually changes */
@@ -3160,8 +3966,10 @@ function render() {
     setVis(ref.dealer, V.dealer === idx && V.phase !== "waiting");
     setVis(ref.rebuy, V.level < 4 && !s.rebuyUsed && !s.eliminated);
     setText(ref.nm, s.name + (isHero ? "（我）" : ""));
-    setText(ref.stk, s.eliminated ? "已出局" : s.allIn ? "ALL IN" : fmt(s.stack));
+    setText(ref.stk, s.eliminated ? "已出局" : s.offline ? "断线 " + clockText(s.offlineMsLeft || 0) : s.allIn ? "ALL IN" : fmt(s.stack));
+    ref.stk.title = s.offline ? "座位保留中，筹码 " + fmt(s.stack) : "";
     ref.stk.classList.toggle("allin", !!s.allIn);
+    ref.stk.classList.toggle("offline", !!s.offline);
     if (V.turn === idx) {
       var w = "scaleX(" + (turnPct() / 100) + ")";
       if (ref.turnFill.style.transform !== w) ref.turnFill.style.transform = w;
@@ -3190,9 +3998,9 @@ function render() {
   }
 
   /* hero cards */
-  var me = V.seats[mySeat];
+  var me = mySeat >= 0 ? V.seats[mySeat] : null;
   var heroCards = $("heroCards");
-  if (me.inHand && me.hole.length === 2 && me.hole[0]) {
+  if (me && me.inHand && me.hole.length === 2 && me.hole[0]) {
     for (var h = 0; h < 2; h++) {
       updateCardSlot(heroEls[h], "face", me.hole[h],
         !!(winCards.hole[mySeat] && winCards.hole[mySeat][h]));
@@ -3205,13 +4013,15 @@ function render() {
     heroCards.classList.add("hidden");
   }
   var heroHand = $("heroHand");
-  if (me.inHand && !me.folded && V.board.length >= 3 && me.hole[0]) {
+  if (me && me.inHand && !me.folded && V.board.length >= 3 && me.hole[0]) {
     var sc = eval7(me.hole.concat(V.board));
     setText(heroHand, "当前牌型：" + (sc ? HAND_NAMES[sc[0]] : ""));
     heroHand.classList.remove("hidden");
   } else heroHand.classList.add("hidden");
 
   renderActionBar(me);
+  if (V.phase === "ended" && !endedShown) { endedShown = true; openHistory(true); }
+  if (V.phase !== "ended") endedShown = false;
 }
 function levelMsLeft() {
   if (!V) return 0;
@@ -3232,6 +4042,15 @@ function clockText(ms) {
   return m + ":" + (s < 10 ? "0" : "") + s;
 }
 function renderActionBar(me) {
+  if (!me) {   /* spectator: watch only, no actions, no chat */
+    $("myTurn").classList.add("hidden");
+    $("waitBar").classList.remove("hidden");
+    $("btnNextHand").classList.add("hidden");
+    $("chatRow").classList.add("hidden");
+    $("btnRestart").classList.add("hidden");
+    setText($("statusLine"), V.phase === "ended" ? "观战中 · 牌局已结束，点 📊 看最终排行榜" : "观战中 · 只能看，不能操作");
+    return;
+  }
   var myTurn = V.turn === mySeat && me.inHand && !me.folded && !me.allIn;
   $("myTurn").classList.toggle("hidden", !myTurn);
   $("waitBar").classList.toggle("hidden", myTurn);
@@ -3263,8 +4082,11 @@ function renderActionBar(me) {
     setText(status, "你已 Fold 弃牌，等下一手");
   } else if (me.allIn) {
     setText(status, "你已 ALL IN，等摊牌");
+  } else if (!me.inHand && !me.eliminated && V.phase !== "waiting") {
+    setText(status, "你已回到牌桌，下一手开始参战");
   } else if (V.turn >= 0) {
-    setHTML(status, "等待 <b>" + esc(V.seats[V.turn].name) + "</b> 行动…");
+    setHTML(status, "等待 <b>" + esc(V.seats[V.turn].name) + "</b> 行动…" +
+      (V.seats[V.turn].offline ? "（已断线，座位保留中，牌局继续）" : ""));
   } else {
     setText(status, "发牌中…");
   }
@@ -3301,6 +4123,12 @@ setInterval(function () {
   if (lc) setText(lc, clockText(levelMsLeft()));
   var fill = document.querySelector(".seat.turn .turn-bar i");
   if (fill) fill.style.transform = "scaleX(" + (turnPct() / 100) + ")";
+  /* disconnected seats count down their 3-minute reserve on the nameplate */
+  for (var rel = 0; rel < 9 && rel < seatEls.length; rel++) {
+    var os = V.seats[((mySeat >= 0 ? mySeat : 0) + rel) % 9];
+    if (os && os.offline)
+      setText(seatEls[rel].stk, "断线 " + clockText(Math.max(0, (os.offlineMsLeft || 0) - (Date.now() - viewReceivedAt))));
+  }
   if (V.phase === "showdown") {
     var secs = Math.ceil(nextHandMsLeft() / 1000);
     var nhc = $("nextHandClock");
@@ -3313,12 +4141,12 @@ setInterval(function () {
   if (role === "host" && S && Date.now() >= S.levelEndsAt) {
     if (S.level < LEVELS.length - 1) {
       S.level++;
-      S.levelEndsAt = Date.now() + LEVELS[S.level].mins * 60000;
+      S.levelEndsAt = Date.now() + paceMins() * 60000;
       var lv = level();
       notifyAll("升盲 L" + (S.level + 1) + "：盲注 " + fmt(lv.sb) + "/" + fmt(lv.bb) +
         (S.level === 4 ? "，从现在起不能再复活加筹码" : "") + (S.level === 7 ? "，开始加前注" : ""));
     } else {
-      S.levelEndsAt = Date.now() + LEVELS[S.level].mins * 60000;
+      S.levelEndsAt = Date.now() + paceMins() * 60000;
     }
     broadcast();
   }
@@ -3413,19 +4241,58 @@ CHAT_PHRASES.forEach(function (phrase) {
 });
 
 /* ---------- Lobby flow ---------- */
-function blindTableHTML() {
-  var h = "<caption>盲注级别表（起始筹码 " + fmt(START_STACK) + "）</caption><tr><th>级别</th><th>小盲</th><th>大盲</th><th>升盲时间</th><th></th></tr>";
+function blindTableHTML(pace) {
+  var h = "<caption>盲注级别表（起始筹码 " + fmt(START_STACK) +
+    (pace ? " · " + pace.label + "节奏 " + pace.mins + " 分钟/级" : "") +
+    "）</caption><tr><th>级别</th><th>小盲</th><th>大盲</th><th>升盲时间</th><th></th></tr>";
   LEVELS.forEach(function (lv, i) {
     var note = i === 4 ? "停止加筹码" : i >= 7 ? "ante" : "";
     h += "<tr><td>L" + (i + 1) + "</td><td class='num'>" + fmt(lv.sb) + "</td><td class='num'>" + fmt(lv.bb) +
-      "</td><td>" + lv.mins + " 分钟</td><td>" + note + "</td></tr>";
+      "</td><td>" + (pace ? pace.mins : lv.mins) + " 分钟</td><td>" + note + "</td></tr>";
   });
   return h;
 }
-$("lobbyBlinds").innerHTML = blindTableHTML();
-$("modalBlinds").innerHTML = blindTableHTML();
-$("btnRules").addEventListener("click", function () { $("modalWrap").classList.remove("hidden"); });
+$("lobbyBlinds").innerHTML = blindTableHTML(selectedPace);
+$("modalBlinds").innerHTML = blindTableHTML(selectedPace);
+$("themeRow").addEventListener("click", function (e) {
+  var btn = e.target;
+  while (btn && btn !== $("themeRow") && !btn.getAttribute("data-theme")) btn = btn.parentNode;
+  if (!btn || btn === $("themeRow")) return;
+  selectedTheme = themeById(btn.getAttribute("data-theme"));
+  var btns = $("themeRow").querySelectorAll(".pace-btn");
+  for (var i = 0; i < btns.length; i++)
+    btns[i].classList.toggle("sel", btns[i].getAttribute("data-theme") === selectedTheme.id);
+  applyTheme(selectedTheme.id);
+});
+$("btnTheme").addEventListener("click", function () {
+  if (role !== "host" || !S) { toast("只有房主能换牌桌模板"); return; }
+  var idx = 0;
+  THEMES.forEach(function (t, i) { if (t.id === (S.theme || "classic")) idx = i; });
+  S.theme = THEMES[(idx + 1) % THEMES.length].id;
+  applyTheme(S.theme);
+  broadcast();   /* everyone at the table sees the new template at once */
+  notifyAll("牌桌模板换成" + themeById(S.theme).label);
+  saveHostSession(true);
+});
+$("paceRow").addEventListener("click", function (e) {
+  var btn = e.target;
+  while (btn && btn !== $("paceRow") && !btn.getAttribute("data-pace")) btn = btn.parentNode;
+  if (!btn || btn === $("paceRow")) return;
+  selectedPace = paceById(btn.getAttribute("data-pace")) || PACES[1];
+  var btns = $("paceRow").querySelectorAll(".pace-btn");
+  for (var i = 0; i < btns.length; i++)
+    btns[i].classList.toggle("sel", btns[i].getAttribute("data-pace") === selectedPace.id);
+  $("lobbyBlinds").innerHTML = blindTableHTML(selectedPace);
+});
+$("btnRules").addEventListener("click", function () {
+  $("modalBlinds").innerHTML = blindTableHTML(V ? paceById(V.pace) : selectedPace);
+  $("modalWrap").classList.remove("hidden");
+});
 $("btnCloseModal").addEventListener("click", function () { $("modalWrap").classList.add("hidden"); });
+$("btnTutorial").addEventListener("click", function () {
+  $("modalBlinds").innerHTML = blindTableHTML(selectedPace);
+  $("modalWrap").classList.remove("hidden");
+});
 $("modalWrap").addEventListener("click", function (e) { if (e.target === $("modalWrap")) $("modalWrap").classList.add("hidden"); });
 $("btnSound").addEventListener("click", function () {
   soundOn = !soundOn;
@@ -3475,23 +4342,29 @@ $("btnCreate").addEventListener("click", function () {
   var name = readName(); if (!name) return;
   if (net) netClose();
   if (peer) { try { peer.destroy(); } catch (e) {} peer = null; hostConn = null; }
-  if (joinState) { stopJoinRepeat(); clearInterval(joinState.pingTimer); joinState = null; }
+  if (joinState) { stopJoinRepeat(); clearInterval(joinState.pingTimer); clearInterval(joinState.bannerTimer); joinState = null; }
+  hideNetBanner();
   joinAttempt++;   /* invalidate any in-flight guest join */
   joinedVia = "";
   guestConns = {}; guestLastSeen = {};
   guestLastSeq = {}; guestSeqNonce = {}; guestSeqAttempt = {};
-  sharedKey = null; hostPubStr = ""; myKeyPair = null; myPubJwk = null;
-  hostKeyPair = null; hostPubJwk = null;
+  sharedKey = null; hostPubStr = ""; myKeyPair = null; myPubJwk = null; myPrivJwk = null;
+  hostKeyPair = null; hostPubJwk = null; hostPrivJwk = null; hostEpoch = 1;
   myName = name; role = "host"; mySeat = 0;
+  var dev0 = loadDevice();
+  if (!myGuestId && dev0 && dev0.gid) myGuestId = dev0.gid;
+  if (!myGuestId) myGuestId = randomId();
   roomCode = makeCode();
   roomKey = makeRoomKey();
   roomHash = "";
   deriveRoomMacKey(roomCode, roomKey);
-  S = newGame(name);
+  handHistory = []; playerStats = {}; endedShown = false;
+  S = newGame(name, selectedPace);
   enterGame();
   updateRoomChip();
   broadcast();
-  toast("房间号 " + roomCode + "，密钥 " + roomKey + "，告诉好友输入即可加入", 4500);
+  toast("房间号 " + roomCode + "，密钥 " + roomKey + "，盲注节奏：" + selectedPace.label +
+    "（" + selectedPace.mins + " 分钟一级），告诉好友输入即可加入", 4500);
   schedule(startHand, 1600);
   /* Make the host ECDH key pair and derive the hashed topic name, then open
      the channels — friends can only find the table once both are ready. */
@@ -3499,9 +4372,11 @@ $("btnCreate").addEventListener("click", function () {
   Promise.all([roomTopicHash(code, key), generateEcdh()]).then(function (res) {
     if (role !== "host" || roomCode !== code || roomKey !== key) return;
     roomHash = res[0];
-    if (res[1]) { hostKeyPair = res[1].pair; hostPubJwk = res[1].pubJwk; }
+    if (res[1]) { hostKeyPair = res[1].pair; hostPubJwk = res[1].pubJwk; hostPrivJwk = res[1].privJwk; }
     hostNetSetup(roomHash);      /* relay channel: friends join through this */
     hostPeerSetup(roomHash);     /* optional direct fallback */
+    saveDevice();
+    saveHostSession(true);       /* refresh from here restores this room */
   }).catch(function () { /* hash/keygen fall back internally; nothing to do */ });
 });
 $("btnJoin").addEventListener("click", function () {
@@ -3511,6 +4386,14 @@ $("btnJoin").addEventListener("click", function () {
   var key = $("keyInput").value.trim().toUpperCase();
   if (key.length !== 8) { toast("输入好友给你的房间密钥"); $("keyInput").focus(); return; }
   startJoin(name, code, key);
+});
+$("btnSpectate").addEventListener("click", function () {
+  var name = readName(); if (!name) return;
+  var code = $("codeInput").value.trim().toUpperCase();
+  if (code.length < 4) { toast("输入好友给你的房间号"); $("codeInput").focus(); return; }
+  var key = $("keyInput").value.trim().toUpperCase();
+  if (key.length !== 8) { toast("输入好友给你的房间密钥"); $("keyInput").focus(); return; }
+  startJoin(name, code, key, true);
 });
 $("btnRetryJoin").addEventListener("click", function () {
   var name = $("nameInput").value.trim().slice(0, 8) || (joinState && joinState.name);
@@ -3525,30 +4408,262 @@ $("btnRetryJoin").addEventListener("click", function () {
 $("btnLeave").addEventListener("click", function () {
   var msg;
   if (role === "host" && Object.keys(guestConns).length)
-    msg = "你是房主，退出后房间就散了，桌上的好友会被请出牌桌。确定退出吗？";
+    msg = "你是房主，退出后裁判会自动转给下一位真人玩家，牌局继续。确定退出吗？（只是手机卡住/刷新不用退出，重新打开会自动恢复牌局）";
   else if (role === "host")
-    msg = "确定退出牌桌吗？当前这局会结束，筹码不保留。";
+    msg = "确定退出牌桌吗？当前这局会结束，筹码不保留。（只是刷新不用退出，重新打开会自动恢复）";
   else
-    msg = "确定退出牌桌吗？你的位置会有人补上。";
+    msg = "确定退出牌桌吗？退出后位置会有人补上，筹码不保留。（只是手机卡住/刷新/断网不用退出，重新打开会自动回到座位）";
   $("confirmText").textContent = msg;
   $("confirmWrap").classList.remove("hidden");
 });
 $("btnLeaveCancel").addEventListener("click", function () { $("confirmWrap").classList.add("hidden"); });
+function cardText(c) { return c ? rankLabel(c.r) + SUITS[c.s] : "—"; }
+function renderHistory() {
+  var names = Object.keys(playerStats).sort(function (a, b) {
+    return playerStats[b].net - playerStats[a].net;
+  });
+  var lb = $("leaderboard");
+  if (!names.length) {
+    lb.innerHTML = '<div class="hist-empty">还没有打完的手牌，打完第一手这里就有排行榜</div>';
+  } else {
+    var medals = ["🥇", "🥈", "🥉"];
+    var h = '<table class="lb-table"><tr><th>排名</th><th>昵称</th><th>总手数</th><th>赢率</th><th>赢/输筹码</th></tr>';
+    names.forEach(function (name, i) {
+      var st = playerStats[name];
+      var rate = st.hands ? Math.round(st.wins / st.hands * 100) : 0;
+      h += "<tr><td>" + (medals[i] || (i + 1)) + "</td><td>" + esc(name) + "</td><td>" + st.hands +
+        "</td><td>" + rate + "%</td><td class='" + (st.net >= 0 ? "pos" : "neg") + "'>" +
+        (st.net >= 0 ? "+" : "−") + fmt(Math.abs(st.net)) + "</td></tr>";
+    });
+    lb.innerHTML = h + "</table>";
+  }
+  var hl = $("handList");
+  if (!handHistory.length) {
+    hl.innerHTML = '<div class="hist-empty">暂无手牌记录</div>';
+  } else {
+    hl.innerHTML = handHistory.slice().reverse().map(function (rec) {
+      var win = rec.winners.map(function (w) {
+        return "<b>" + esc(w.name) + "</b> 赢 " + fmt(w.won) + (w.handName ? "（" + esc(w.handName) + "）" : "");
+      }).join("、");
+      var pls = rec.players.map(function (pl) {
+        return esc(pl.name) + " " + pl.hole.map(cardText).join(" ") +
+          (pl.folded ? " 弃牌" : "") + " " + (pl.won - pl.totalBet >= 0 ? "+" : "−") + fmt(Math.abs(pl.won - pl.totalBet));
+      }).join(" · ");
+      return '<div class="hand-rec">第 ' + rec.handNo + " 手 · 公共牌 " +
+        (rec.board.length ? rec.board.map(cardText).join(" ") : "无") + "<br>" + win +
+        '<br><span class="pl">' + pls + "</span></div>";
+    }).join("");
+  }
+}
+function openHistory(final) {
+  $("historyTitle").textContent = final && V && V.champion
+    ? "🏆 冠军 " + V.champion + " · 最终排行榜" : "战绩排行榜";
+  $("btnHistoryRestart").classList.toggle("hidden", !final);
+  $("btnHistoryRestart").textContent = role === "host" ? "再开一局" : "等房主再开一局";
+  renderHistory();
+  $("historyWrap").classList.remove("hidden");
+  if (final) startFireworks();
+}
+/* Champion fireworks: full-screen canvas behind the leaderboard modal
+   (z-index below it), so the champion name and ranking stay readable. */
+var fwTimer = null, fwParts = [], fwRockets = [];
+function startFireworks() {
+  var cv = $("fireworks");
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  cv.width = window.innerWidth; cv.height = window.innerHeight;
+  cv.classList.remove("hidden");
+  fwParts = []; fwRockets = [];
+  var ctx = cv.getContext("2d");
+  var colors = ["#ffd968", "#ff6b6b", "#6bcbff", "#8fe3a8", "#d39bff", "#ffb59a", "#ffffff"];
+  var started = Date.now();
+  clearInterval(fwTimer);
+  function launch() {
+    fwRockets.push({
+      x: cv.width * (0.15 + Math.random() * 0.7), y: cv.height,
+      vy: -(cv.height * 0.012 + Math.random() * cv.height * 0.006),
+      targetY: cv.height * (0.12 + Math.random() * 0.35),
+      color: colors[Math.floor(Math.random() * colors.length)]
+    });
+  }
+  launch(); launch();
+  fwTimer = setInterval(function () {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    if (Date.now() - started < 11000 && Math.random() < 0.16) launch();
+    fwRockets = fwRockets.filter(function (r) {
+      r.y += r.vy;
+      ctx.fillStyle = r.color;
+      ctx.beginPath(); ctx.arc(r.x, r.y, 2.4, 0, 7); ctx.fill();
+      if (r.y <= r.targetY) {
+        for (var i = 0; i < 70; i++) {
+          var a = Math.random() * Math.PI * 2, sp = 1 + Math.random() * 4.6;
+          fwParts.push({ x: r.x, y: r.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+            life: 1, decay: 0.008 + Math.random() * 0.012, color: r.color });
+        }
+        return false;
+      }
+      return true;
+    });
+    fwParts = fwParts.filter(function (pt) {
+      pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.045; pt.vx *= 0.985; pt.life -= pt.decay;
+      if (pt.life <= 0) return false;
+      ctx.globalAlpha = Math.max(0, pt.life);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, 2, 0, 7); ctx.fill();
+      return true;
+    });
+    ctx.globalAlpha = 1;
+    if (Date.now() - started > 13000 && !fwParts.length && !fwRockets.length) stopFireworks();
+  }, 33);
+}
+function stopFireworks() {
+  clearInterval(fwTimer); fwTimer = null;
+  fwParts = []; fwRockets = [];
+  $("fireworks").classList.add("hidden");
+}
+$("btnHistory").addEventListener("click", function () { openHistory(false); });
+$("btnCloseHistory").addEventListener("click", function () {
+  $("historyWrap").classList.add("hidden");
+  stopFireworks();
+});
+$("btnHistoryRestart").addEventListener("click", function () {
+  if (role !== "host") { toast("等房主再开一局"); return; }
+  $("historyWrap").classList.add("hidden");
+  stopFireworks();
+  $("btnRestart").click();
+});
+$("historyWrap").addEventListener("click", function (e) {
+  if (e.target === $("historyWrap")) { $("historyWrap").classList.add("hidden"); stopFireworks(); }
+});
+/* Host grants chips to a chosen player: tap their seat, enter an amount,
+   confirm once more. Separate from the one-time revive — rebuyUsed is
+   untouched — and announced to the whole table. Guests have no grant
+   path at all (no UI, no message type), so only the host can do this. */
+var grantSeat = -1;
+function openGrant(idx) {
+  if (role !== "host" || !S || !S.seats[idx]) return;
+  grantSeat = idx;
+  var seat = S.seats[idx];
+  $("grantTitle").textContent = seat.name + " · 筹码 " + fmt(seat.stack);
+  $("grantStep1").classList.remove("hidden");
+  $("grantStep2").classList.add("hidden");
+  $("kickStep").classList.add("hidden");
+  /* Only the host can kick, and only a seated human guest. */
+  $("btnKick").classList.toggle("hidden",
+    !(seat.peerId && seat.peerId !== "host" && guestConns[seat.peerId]));
+  $("grantWrap").classList.remove("hidden");
+}
+function closeGrant() { $("grantWrap").classList.add("hidden"); grantSeat = -1; }
+$("grantWrap").addEventListener("click", function (e) {
+  var amt = e.target && e.target.getAttribute && e.target.getAttribute("data-amt");
+  if (amt) { $("grantAmt").value = amt; return; }
+  if (e.target === $("grantWrap")) closeGrant();
+});
+$("btnGrantCancel").addEventListener("click", closeGrant);
+$("btnKick").addEventListener("click", function () {
+  if (grantSeat < 0 || !S) return;
+  $("kickConfirmText").textContent = "把" + S.seats[grantSeat].name + "移出牌桌，确定吗？";
+  $("grantStep1").classList.add("hidden");
+  $("kickStep").classList.remove("hidden");
+});
+$("btnKickCancel").addEventListener("click", closeGrant);
+$("btnKickConfirm").addEventListener("click", function () {
+  if (role !== "host" || !S || grantSeat < 0) { closeGrant(); return; }
+  var seat = S.seats[grantSeat];
+  var gid = seat.peerId;
+  closeGrant();
+  if (!gid || gid === "host" || !guestConns[gid]) return;
+  if (!S.banned) S.banned = {};
+  S.banned[gid] = seat.name;   /* cannot sneak back into this room */
+  try { guestConns[gid].conn.send({ type: "kicked" }); } catch (e) {}
+  handleLeave(gid, false, "kick");
+});
+$("btnGrantBack").addEventListener("click", closeGrant);
+$("btnGrantNext").addEventListener("click", function () {
+  if (grantSeat < 0 || !S) return;
+  var amt = Math.floor(Number($("grantAmt").value) || 0);
+  if (amt < 100 || amt > 10000000) { toast("输入 100 到 10,000,000 之间的筹码数"); return; }
+  $("grantConfirmText").textContent = "给" + S.seats[grantSeat].name + "发 " + fmt(amt) + " 筹码，确定吗？";
+  $("grantStep1").classList.add("hidden");
+  $("grantStep2").classList.remove("hidden");
+});
+$("btnGrantConfirm").addEventListener("click", function () {
+  if (role !== "host" || !S || grantSeat < 0) { closeGrant(); return; }
+  var amt = Math.floor(Number($("grantAmt").value) || 0);
+  var seat = S.seats[grantSeat];
+  if (!seat || amt < 100) { closeGrant(); return; }
+  seat.stack += amt;
+  if (seat.eliminated && seat.stack > 0) seat.eliminated = false;
+  var text = "房主给" + seat.name + "发了 " + fmt(amt) + " 筹码";
+  var idx = grantSeat;
+  closeGrant();
+  notifyAll(text);
+  showBubble(idx, "+" + fmt(amt), "chat");
+  Object.keys(guestConns).forEach(function (pid) {
+    try { guestConns[pid].conn.send({ type: "chat", seat: S.seats.indexOf(seat), text: "+" + fmt(amt) }); } catch (e) {}
+  });
+  syncLedger();
+  if (S.phase === "ended" && activeSeats().length >= 2) {
+    S.phase = "waiting"; S.banner = ""; S.bannerSub = ""; S.champion = "";
+    broadcast();
+    schedule(startHand, 1500);
+  } else broadcast();
+  saveHostSession(true);
+});
 $("confirmWrap").addEventListener("click", function (e) {
   if (e.target === $("confirmWrap")) $("confirmWrap").classList.add("hidden");
 });
-function leaveCleanup() {
+var leavingTable = false;
+function leaveCleanup() {   /* explicit leave only: seat is given up for good */
+  leavingTable = true;   /* pagehide snapshot must not resurrect the session */
   stopAnnouncements();
   try {
     if (role === "guest") guestSend({ type: "leave" });
-    else if (role === "host" && net) netPublish(net.prefix + "all", { type: "hostGone", explicit: true });
+    else if (role === "host" && net) {
+      /* Hand the table to the next human still seated; the game goes on. */
+      var successor = Object.keys(guestConns)
+        .filter(function (gid) { return guestConns[gid].online; })
+        .sort(function (a, b) { return guestConns[a].seat - guestConns[b].seat; })[0];
+      sendSnapshots(true);
+      var gone = { type: "hostGone", explicit: true };
+      if (successor) {
+        gone.transferTo = successor;
+        gone.transferToName = S.seats[guestConns[successor].seat].name;
+      }
+      netPublish(net.prefix + "all", gone);
+    }
   } catch (e) {}
+  clearSession();
 }
 $("btnLeaveConfirm").addEventListener("click", function () {
   leaveCleanup();
-  setTimeout(function () { location.reload(); }, 350);   /* let the leave message flush */
+  setTimeout(function () { location.reload(); }, 900);   /* let snapshot + leave messages flush */
 });
-window.addEventListener("pagehide", leaveCleanup);
+/* Freeze / refresh / network drop is NOT leaving. Snapshot the session so
+   reopening the link puts this device back in its seat; the host holds a
+   disconnected guest's seat for 3 minutes before an AI fills it. */
+function snapshotSession() {
+  if (leavingTable) return;
+  if (role === "host") saveHostSession(true);
+  else if (role === "guest") {
+    saveGuestSession();
+    try { guestSend({ type: "away" }); } catch (e) {}
+  }
+}
+window.addEventListener("pagehide", snapshotSession);
+document.addEventListener("visibilitychange", function () {
+  if (document.hidden) { snapshotSession(); return; }
+  if (role === "guest" && joinState && joinState.joined) {
+    guestSend({ type: "ping" });
+    if (Date.now() - hostSeenAt > 15000) publishJoin(true);
+  } else if (role === "host" && S) broadcast();
+});
+window.addEventListener("online", function () {
+  if (role === "guest" && joinState && joinState.joined) publishJoin(true);
+  else if (role === "host" && net) {
+    netPublish(net.prefix + "all", { type: "hostAlive" });
+    broadcast();
+  }
+});
 
 /* Tap any community card to see it enlarged; tap anywhere to close */
 $("board").addEventListener("click", function (e) {
@@ -3570,13 +4685,122 @@ $("btnRestart").addEventListener("click", function () {
   S.seats.forEach(function (s) {
     s.stack = START_STACK; s.rebuyUsed = false; s.eliminated = false; s.won = 0; s.hole = []; s.inHand = false; s.folded = false;
   });
-  S.level = 0; S.levelEndsAt = Date.now() + LEVELS[0].mins * 60000;
+  S.level = 0; S.levelEndsAt = Date.now() + paceMins() * 60000;
   S.handNo = 0; S.board = []; S.pot = 0; S.banner = ""; S.bannerSub = ""; S.champion = "";
   S.raiseCount = 0; S.nextHandAt = 0;
   S.phase = "waiting";
+  handHistory = []; playerStats = {}; endedShown = false;
+  sendHistory();
   broadcast();
   schedule(startHand, 900);
 });
+/* Host page froze/refreshed: restore the same room, seats, chips and hand
+   from the local snapshot. Guests who were seated are held as disconnected
+   (their 3-minute reserve runs from the snapshot time) and land back in
+   their seats when they reconnect. */
+function resumeHost(sess) {
+  var age = Date.now() - (sess.ts || 0);
+  myName = sess.name || "房主"; role = "host"; mySeat = sess.hostSeat || 0;
+  if (sess.gid) myGuestId = sess.gid;
+  roomCode = sess.code; roomKey = sess.key; roomHash = "";
+  hostEpoch = (sess.epoch || 0) + 1;
+  deriveRoomMacKey(roomCode, roomKey);
+  S = sess.state;
+  if (!S.ledger) S.ledger = {};
+  if (Array.isArray(sess.history)) handHistory = sess.history;
+  if (sess.stats) playerStats = sess.stats;
+  if (typeof S.hostSeat !== "number") S.hostSeat = mySeat;
+  guestConns = {}; guestLastSeen = {};
+  (sess.guests || []).forEach(function (g) {
+    guestConns[g.gid] = { conn: mqttConnWrapper(g.gid), rawSend: null, seat: g.seat, gid: g.gid,
+      aesKey: null, pubStr: g.pubStr || "", keyReady: Promise.resolve(), queue: Promise.resolve(),
+      online: false, goneAt: sess.ts || Date.now(), announced: true };
+    guestLastSeen[g.gid] = sess.ts || Date.now();
+    if (S.seats[g.seat]) S.seats[g.seat].peerId = g.gid;
+  });
+  S.levelEndsAt += age;   /* the level clock pauses while the host page is gone */
+  progress();
+  enterGame();
+  updateRoomChip();
+  broadcast();
+  showNetBanner("正在恢复牌局…房间 " + roomCode);
+  Object.keys(guestConns).forEach(function (gid) {
+    if (Date.now() - guestConns[gid].goneAt > RESERVE_MS) handleLeave(gid, true);
+  });
+  if (S.phase === "showdown" || S.phase === "waiting") schedule(startHand, 5000);
+  else if (S.turn >= 0) armTurnTimer(S.turn);
+  else if (S.phase !== "ended") schedule(function () { proceed(S.dealer); }, 900);
+  Promise.all([roomTopicHash(roomCode, roomKey), importEcdh(sess.privJwk, sess.pubJwk)]).then(function (res) {
+    if (role !== "host" || roomCode !== sess.code) return;
+    roomHash = res[0];
+    if (res[1]) { hostKeyPair = res[1].pair; hostPubJwk = res[1].pubJwk; hostPrivJwk = sess.privJwk; }
+    else hostPubJwk = sess.pubJwk || null;
+    Object.keys(guestConns).forEach(function (gid) {
+      var e = guestConns[gid];
+      if (e.pubStr) { try { setupGuestKey(e, JSON.parse(e.pubStr)); } catch (err) {} }
+    });
+    hostNetSetup(roomHash);
+    hostPeerSetup(roomHash);
+    broadcast();
+    hideNetBanner();
+    toast("已回到牌桌，房间 " + roomCode + " 和牌局已恢复", 4000);
+    saveHostSession(true);
+  }).catch(function () {});
+}
+/* A returning host first listens briefly: if a successor already took
+   over while this page was gone, join as a guest and reclaim the held
+   seat instead of creating a second host. Silence -> resume as host. */
+function probeForSuccessor(sess) {
+  probingHost = sess;
+  myName = sess.name || "房主";
+  roomCode = sess.code; roomKey = sess.key;
+  if (sess.gid) myGuestId = sess.gid;
+  if (!myGuestId) { var dev = loadDevice(); myGuestId = (dev && dev.gid) || randomId(); }
+  deriveRoomMacKey(roomCode, roomKey);
+  role = "guest"; mySeat = -1;
+  joinState = { name: myName, code: roomCode, key: roomKey, nonce: randomId(),
+    attempt: ++joinAttempt, joined: false, hostSeen: false, timedOut: false,
+    resuming: true, needResumeToast: true, lastJoinAt: 0,
+    deadline: Date.now() + 30000, repeatTimer: null, countTimer: null,
+    timeoutTimer: null, pingTimer: null };
+  hostSeenAt = Date.now();
+  setJoinStatus("正在恢复牌局…", false, false);
+  Promise.all([roomTopicHash(roomCode, roomKey), ensureGuestKey()]).then(function (res) {
+    if (probingHost !== sess) return;
+    roomHash = res[0];
+    netStart(roomHash, false, myGuestId, null);
+    publishJoin(true);
+    startPeerJoin(myName, roomHash);
+  }).catch(function () {});
+  setTimeout(function () {
+    if (probingHost !== sess) return;
+    probingHost = null;
+    if (joinState && joinState.joined) return;   /* successor welcomed us as guest */
+    if (net) netClose();
+    if (peer) { try { peer.destroy(); } catch (e) {} peer = null; hostConn = null; }
+    joinState = null;
+    resumeHost(sess);
+  }, 3500);
+}
+/* Reopening the link after a freeze/refresh: recognise this device and go
+   straight back to its seat (guest) or its room (host). No registration,
+   no password — point, open, play. */
+(function initResume() {
+  var sess = loadSession();
+  if (!sess) return;
+  if (sess.name) $("nameInput").value = sess.name;
+  var age = Date.now() - (sess.ts || 0);
+  if (sess.role === "guest" && sess.code && sess.key) {
+    $("codeInput").value = sess.code;
+    $("keyInput").value = sess.key;
+    if (age < 30 * 60 * 1000) {
+      setJoinStatus("检测到未结束的牌局，正在恢复座位…", false, false);
+      startJoin(sess.name || "玩家", sess.code, sess.key, sess.spectator);
+    }
+  } else if (sess.role === "host" && sess.state && sess.code && age < 30 * 60 * 1000) {
+    probeForSuccessor(sess);
+  }
+})();
 $("nameInput").addEventListener("keydown", function (e) { if (e.key === "Enter") $("btnCreate").click(); });
 $("codeInput").addEventListener("keydown", function (e) { if (e.key === "Enter") $("btnJoin").click(); });
 $("keyInput").addEventListener("keydown", function (e) { if (e.key === "Enter") $("btnJoin").click(); });
