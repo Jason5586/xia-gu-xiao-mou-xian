@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- 德州扑克九人桌 v17 · 2026-12-28 -->
+<!-- 德州扑克九人桌 v18 · 2026-12-28 -->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
@@ -16,7 +16,7 @@
      whose value changes as the phone browser toolbar shows/hides and used
      to rescale the entire table), overscroll is off, and double-tap zoom
      cannot shift the screen. Only the lobby scrolls, inside its own box. */
-  html, body { margin: 0; height: 100%; overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+  html, body { margin: 0; height: 100%; overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   body {
     position: fixed; inset: 0; width: 100%;
     font-family: -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
@@ -24,8 +24,8 @@
     color: #f3efe4; overflow: hidden; touch-action: manipulation;
     padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
   }
-  button { font-family: inherit; cursor: pointer; border: none; min-height: 2.4rem; }
-  input { font-family: inherit; min-height: 2.6rem; }
+  button { font-family: inherit; cursor: pointer; border: none; min-height: 38px; }
+  input { font-family: inherit; min-height: 42px; }
   .hidden { display: none !important; }
   .num { font-variant-numeric: tabular-nums; }
 
@@ -137,11 +137,12 @@
     font-size: 10.5px; line-height: 1.5; letter-spacing: .3px; color: rgba(255,240,200,.62);
     text-shadow: 0 1px 3px rgba(0,0,0,.55);
   }
-  /* Felt watermark, bottom-right inside the rail, above the bottom-right
-     seat. Absolutely positioned and below seats/cards/bets (z-index 2), so
-     it never covers them, takes no layout space, and cannot shift anything. */
+  /* Felt watermark centred under the crypto note, in the empty felt between
+     the board and the hero cards. Absolutely positioned and below
+     seats/cards/bets (z-index 2), so it never covers them, takes no layout
+     space, and cannot shift anything. */
   #feltMotto {
-    position: absolute; right: 22%; bottom: 7.5%; z-index: 2; transform: translateZ(0); pointer-events: none;
+    position: absolute; left: 50%; top: calc(56.5% + 19px); z-index: 2; transform: translateX(-50%) translateZ(0); pointer-events: none;
     white-space: nowrap; font-size: 11px; line-height: 1.4; letter-spacing: 2px;
     color: rgba(255,240,200,.55); text-shadow: 0 1px 3px rgba(0,0,0,.55);
   }
@@ -287,8 +288,11 @@
     background: rgba(255,251,238,.96); color: #33302a; box-shadow: 0 4px 10px rgba(0,0,0,.4);
   }
   .bubble.off { opacity: 0; visibility: hidden; }
+  .bubble.below { bottom: auto; top: calc(100% + 3px); }
+  .seat.top-seat .seat-extra { top: calc(100% + 31px); }
   .bubble.shift-in-l { left: calc(50% + 34px); }
   .bubble.shift-in-r { left: calc(50% - 34px); }
+  .seat.hero-seat .bubble { left: calc(50% + 76px); bottom: calc(100% - 4px); }
   .bubble.chat { background: rgba(38,52,44,.95); color: #eaf3e6; border: 1px solid rgba(255,255,255,.25); font-weight: 400; }
   .bet-spot {
     position: absolute; z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 1px;
@@ -355,6 +359,8 @@
   .preset.on { background: rgba(216,178,92,.85); color: #2a1d05; }
   #raiseSlider { flex: 1; accent-color: #e8c877; height: 36px; min-width: 60px; }
   #raiseAmt { min-width: 56px; text-align: right; font-size: 16px; font-weight: 800; color: #ffe9b0; }
+  #waitBar { height: calc(100% - 27px); display: flex; flex-direction: column; justify-content: center; }
+  #waitBar #btnNextHand, #waitBar #btnRestart { align-self: center; }
   .chat-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
   .chat-btn {
     padding: 8px 14px; border-radius: 999px; font-size: 13.5px; color: #eaf3e6;
@@ -422,17 +428,71 @@
   #cardZoom .card .pip { right: 16px; bottom: 8px; font-size: 104px; }
   #cardZoomLabel { font-size: 17px; font-weight: 700; letter-spacing: 2px; color: #ffe9b0; }
   .zoom-hint { font-size: 13px; color: #a9c2ae; letter-spacing: 1px; }
-  @media (max-width: 480px) {
-    /* room chip now carries code + key: give the level line its own row */
-    #topbar { flex-wrap: wrap; row-gap: 1px; height: 68px; }
-    #roomChip { font-size: 12px; padding: 5px 7px; gap: 4px; }
-    #levelInfo { order: 5; flex: 1 1 100%; text-align: left; padding-left: 4px; }
-    #btnSound { margin-left: auto; }
-    #board { gap: 5px; min-height: 67px; }
-    #board .card { width: 47px; height: 67px; }
-    #board .card .corner { font-size: 15px; }
-    #board .card .pip { font-size: 25px; }
-    .nameplate { min-width: 58px; padding: 2px 6px 3px; }
+  @media (max-width: 560px) {
+    /* Android / Douyin in-app browser: narrower + shorter viewport with its
+       own title bar. Everything shrinks a step and the topbar stays ONE row,
+       so the table gets the height instead of chrome and chat buttons. */
+    #topbar { height: 46px; padding: 6px 8px 2px; gap: 6px; }
+    #roomChip { font-size: 10.5px; padding: 4px 6px; gap: 3px; letter-spacing: 0; }
+    #roomChip small { font-size: 10px; }
+    #levelInfo { font-size: 10px; text-align: left; }
+    #levelClock { display: none; }
+    .icon-btn { width: 32px; height: 32px; font-size: 14px; min-height: 32px; }
+    #tableWrap { margin: 0 4px; }
+    #felt { inset: 11px; }
+    #center { top: 41%; gap: 5px; }
+    #potLabel { font-size: 13.5px; padding: 3px 11px 3px 5px; }
+    #board { gap: 4px; min-height: 63px; }
+    #board .card { width: 44px; height: 63px; border-radius: 6px; }
+    #board .card .corner { font-size: 14px; top: 3px; left: 5px; }
+    #board .card .corner i { font-size: 12px; }
+    #board .card .pip { font-size: 23px; }
+    #cryptoNote { top: 55%; font-size: 10px; }
+    #feltMotto { top: calc(55% + 17px); font-size: 10.5px; letter-spacing: 1.5px; }
+    #banner { font-size: 15px; padding: 8px 14px; max-width: 92%; }
+    .seat { width: 72px; }
+    .seat .mini-cards { height: 30px; margin-bottom: -10px; }
+    .seat .mini-cards .card { width: 22px; height: 32px; }
+    .seat .mini-cards.revealed .card { width: 27px; height: 38px; }
+    .avatar { width: 40px; height: 40px; font-size: 17px; border-width: 2px; }
+    .dealer-btn { width: 17px; height: 17px; font-size: 10px; right: -7px; }
+    .rebuy-token { width: 16px; height: 16px; font-size: 9.5px; left: -7px; }
+    .nameplate { width: 64px; padding: 2px 4px 3px; border-radius: 8px; }
+    .seat.hero-seat .nameplate { width: 100px; }
+    .nameplate .nm { font-size: 11.5px; }
+    .seat.hero-seat .nameplate .nm { font-size: 11px; }
+    .nameplate .stk { font-size: 11px; }
+    .turn-bar { width: 54px; }
+    .bubble { font-size: 11.5px; padding: 2px 8px; }
+    .bubble.shift-in-l { left: calc(50% + 26px); }
+    .bubble.shift-in-r { left: calc(50% - 26px); }
+    .bet-amt { font-size: 11px; padding: 1px 7px; }
+    .chip { width: 26px; height: 26px; }
+    .chip-stack { width: 28px; height: 34px; }
+    #heroCards { bottom: 12%; }
+    #heroCards .card { width: 56px; height: 80px; border-radius: 8px; }
+    #heroCards .card .corner { font-size: 19px; }
+    #heroCards .card .pip { font-size: 34px; }
+    #heroHand { bottom: calc(12% + 86px); font-size: 11.5px; padding: 2px 10px; }
+    #actionBar { height: 140px; padding: 6px 10px 10px; }
+    #statusLine { font-size: 12.5px; height: 18px; line-height: 18px; margin-bottom: 6px; }
+    #raiseRow { margin-bottom: 8px; gap: 6px; }
+    .preset { padding: 6px 8px; font-size: 12px; min-height: 34px; }
+    #raiseSlider { height: 34px; }
+    #raiseAmt { min-width: 50px; font-size: 15px; }
+    .act-row { gap: 8px; }
+    .act-btn { padding: 10px 4px; font-size: 16px; border-radius: 12px; }
+    .act-btn small { font-size: 11px; }
+    .chat-row { flex-wrap: nowrap; gap: 5px; }
+    .chat-btn { flex: 1 1 auto; padding: 7px 2px; font-size: 12px; min-height: 34px; white-space: nowrap; }
+    #btnRestart, #btnNextHand { padding: 11px 26px; font-size: 16px; }
+    #lobby { padding: 20px 14px 32px; }
+    #lobby h1 { font-size: 30px; }
+    .panel { padding: 16px 14px 14px; }
+  }
+  @media (max-width: 340px) {
+    #levelInfo { display: none; }
+    #roomChip { font-size: 10.5px; }
   }
 
   @media (min-width: 760px) {
@@ -448,7 +508,7 @@
     #heroCards .card { width: 74px; height: 104px; }
     #actionBar { width: min(760px, 100%); margin: 0 auto; }
     #cryptoNote { font-size: 11.5px; }
-    #feltMotto { right: 19%; bottom: 22%; }
+    #feltMotto { font-size: 12px; }
   }
 </style>
 </head>
@@ -458,7 +518,7 @@
 <div id="lobby">
   <div class="lobby-suits">♠ ♥ ♣ ♦</div>
   <h1>德州扑克</h1>
-  <div class="lobby-sub">九 人 桌 · <b>娱乐竞技，禁止赌博</b> · v17</div>
+  <div class="lobby-sub">九 人 桌 · <b>娱乐竞技，禁止赌博</b> · v18</div>
 
   <div class="panel">
     <label for="nameInput">你的名字（牌桌上显示这个名字）</label>
@@ -608,6 +668,21 @@ var SEAT_POS = [
   { x: 94.5, y: 63, bx: -62,  by: -6 },
   { x: 87, y: 88,   bx: -58,  by: -52 }
 ];
+/* Phone widths (Android / iPhone / Douyin webview): side seats pulled in
+   from the edges — at x 5.5% of a 360px screen the 70px nameplate hung
+   15px off-screen — and bet spots tightened to match. */
+var SEAT_POS_PHONE = [
+  { x: 50, y: 91.5, bx: -82,  by: -56 },
+  { x: 14, y: 87,   bx: 52,   by: -44 },
+  { x: 10, y: 62,   bx: 54,   by: -4 },
+  { x: 11, y: 32,   bx: 52,   by: 30 },
+  { x: 30, y: 16.5, bx: 30,   by: 52 },
+  { x: 70, y: 16.5, bx: -30,  by: 52 },
+  { x: 89, y: 32,   bx: -52,  by: 30 },
+  { x: 90, y: 62,   bx: -54,  by: -4 },
+  { x: 86, y: 87,   bx: -52,  by: -44 }
+];
+function seatPositions() { return window.innerWidth <= 560 ? SEAT_POS_PHONE : SEAT_POS; }
 var CHIP_DENOMS = [100000, 50000, 10000, 5000, 1000, 500, 200, 100];
 
 /* ================= Pure poker logic ================= */
@@ -2940,8 +3015,10 @@ function updateCardSlot(el, kind, card, win) {
     : "";
 }
 function buildTableDOM() {
-  if (seatsBuiltFor === mySeat && seatEls.length === 9) return;
-  seatsBuiltFor = mySeat;
+  var bucket = window.innerWidth <= 560 ? "p" : "d";
+  if (seatsBuiltFor === mySeat + bucket && seatEls.length === 9) return;
+  seatsBuiltFor = mySeat + bucket;
+  var positions = seatPositions();
   seatEls = []; betEls = []; boardEls = []; heroEls = [];
   var board = $("board"), i, rel;
   board.innerHTML = "";
@@ -2962,9 +3039,9 @@ function buildTableDOM() {
   var seatsBox = $("seats"), betsBox = $("bets");
   seatsBox.innerHTML = ""; betsBox.innerHTML = "";
   for (rel = 0; rel < 9; rel++) {
-    var pos = SEAT_POS[rel];
+    var pos = positions[rel];
     var seat = document.createElement("div");
-    seat.className = "seat";
+    seat.className = "seat" + (rel === 4 || rel === 5 ? " top-seat" : "");
     seat.setAttribute("data-seat", (mySeat + rel) % 9);
     seat.style.left = pos.x + "%"; seat.style.top = pos.y + "%";
     seat.innerHTML =
@@ -2981,7 +3058,7 @@ function buildTableDOM() {
     seatEls.push({
       root: seat,
       bubble: seat.querySelector(".bubble"),
-      bubbleShift: pos.x <= 13 ? " shift-in-l" : pos.x >= 87 ? " shift-in-r" : "",
+      bubbleShift: (rel === 4 || rel === 5 ? " below" : pos.x <= 14 ? " shift-in-l" : pos.x >= 86 ? " shift-in-r" : ""),
       mini: mini,
       miniCards: [mini.children[0], mini.children[1]],
       avatar: seat.querySelector(".avatar"),
@@ -3039,7 +3116,7 @@ function render() {
     var s = V.seats[idx];
     var ref = seatEls[rel];
     var isHero = rel === 0;
-    var cls = "seat" + (isHero ? " hero-seat" : "") +
+    var cls = "seat" + (isHero ? " hero-seat" : "") + (rel === 4 || rel === 5 ? " top-seat" : "") +
       (V.turn === idx ? " turn" : "") +
       (s.folded && s.inHand ? " folded" : "") +
       (s.eliminated ? " eliminated" : "") +
@@ -3507,17 +3584,36 @@ $("keyInput").addEventListener("keydown", function (e) { if (e.key === "Enter") 
    changes the viewport height, and a height-following table rescales —
    every seat and card moves, which reads as the whole table shaking.
    Adopt the smallest height seen (toolbar visible); ignore growth from
-   the toolbar hiding. Only a width change (rotation) re-locks. */
-var lockedW = 0, lockedH = 0;
+   the toolbar hiding. Only a width change (rotation) re-locks.
+   ANDROID / Douyin webview: unlike iPhone Safari, the on-screen keyboard
+   RESIZES the window (innerHeight drops by ~40% while typing the name /
+   room code). The old code adopted that keyboard height as the locked
+   height and then ignored the growth when the keyboard closed, so the
+   whole game stayed squeezed into the top half of the screen with a huge
+   empty area below — every seat, card and bubble overlapped. So: a large
+   shrink while an input is focused is the keyboard, never adopt it; a
+   large growth is the keyboard closing (or the webview finishing opening)
+   and IS adopted. Toolbar show/hide is a small change (~<=140px). */
+var lockedW = 0, lockedH = 0, maxH = 0;
 function lockHeight() {
-  if (window.innerWidth > 820) { document.body.style.height = ""; lockedW = 0; lockedH = 0; return; }
-  if (window.innerWidth !== lockedW) { lockedW = window.innerWidth; lockedH = window.innerHeight; }
-  else if (window.innerHeight < lockedH) lockedH = window.innerHeight;
+  if (window.innerWidth > 820) { document.body.style.height = ""; lockedW = 0; lockedH = 0; maxH = 0; return; }
+  var w = window.innerWidth, h = window.innerHeight;
+  var ae = document.activeElement;
+  var typing = ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA");
+  if (w !== lockedW) { lockedW = w; lockedH = h; maxH = h; }
+  else if (h > maxH) {
+    if (h - lockedH > 140) lockedH = h;   /* keyboard closed / webview opened fully */
+    maxH = h;
+  } else if (h < lockedH) {
+    if (!typing && maxH - h <= 140) lockedH = h;  /* toolbar appeared */
+    /* else: keyboard is up — keep the full height underneath it */
+  }
   document.body.style.height = lockedH + "px";
 }
 lockHeight();
 window.addEventListener("resize", function () { lockHeight(); if (V) render(); });
 window.addEventListener("orientationchange", function () { lockedW = 0; setTimeout(lockHeight, 60); });
+document.addEventListener("focusout", function () { setTimeout(lockHeight, 350); });
 </script>
 </body>
 </html>
