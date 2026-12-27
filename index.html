@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- 德州扑克九人桌 v17 · 2026-12-28 -->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
@@ -10,11 +11,17 @@
 <script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; }
+  /* Whole-screen stability: the page itself must never scroll, rubber-band,
+     or resize under the table. body is pinned to the viewport (no 100dvh,
+     whose value changes as the phone browser toolbar shows/hides and used
+     to rescale the entire table), overscroll is off, and double-tap zoom
+     cannot shift the screen. Only the lobby scrolls, inside its own box. */
+  html, body { margin: 0; height: 100%; overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
   body {
+    position: fixed; inset: 0; width: 100%;
     font-family: -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
     background: radial-gradient(120% 90% at 50% 0%, #173d2c 0%, #0b2419 55%, #06160f 100%);
-    color: #f3efe4; overflow: hidden;
+    color: #f3efe4; overflow: hidden; touch-action: manipulation;
     padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
   }
   button { font-family: inherit; cursor: pointer; border: none; min-height: 2.4rem; }
@@ -23,7 +30,7 @@
   .num { font-variant-numeric: tabular-nums; }
 
   /* ---------- Lobby ---------- */
-  #lobby { height: 100dvh; overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: 28px 18px 40px; }
+  #lobby { height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; align-items: center; padding: 28px 18px 40px; }
   .lobby-suits { font-size: 15px; letter-spacing: 10px; color: #d8b25c; opacity: .9; }
   #lobby h1 { margin: 8px 0 2px; font-size: 34px; letter-spacing: 4px; font-weight: 800; color: #f6ecd2; text-shadow: 0 2px 14px rgba(0,0,0,.5); }
   .lobby-sub { color: #b9cdbd; font-size: 14px; letter-spacing: 2px; }
@@ -45,7 +52,7 @@
     background: linear-gradient(180deg, #f2d488, #d8ab4e 55%, #b98a34); border-radius: 12px;
     box-shadow: 0 6px 16px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.6);
   }
-  .btn-gold:active { transform: translateY(1px); }
+  .btn-gold:active { filter: brightness(1.07); }
   .join-row { display: flex; gap: 8px; margin-top: 18px; }
   .join-row input {
     min-width: 0; padding: 10px 5px; font-size: 15px;
@@ -59,6 +66,7 @@
     background: rgba(216,178,92,.12); border: 1px solid rgba(216,178,92,.55); border-radius: 12px;
   }
   .join-label { margin-top: 20px; }
+  .btn-test { width: 100%; margin-top: 14px; padding: 12px; }
   .join-status {
     margin-top: 14px; padding: 11px 13px; border-radius: 12px; font-size: 13.5px; line-height: 1.65;
     color: #f0e3bc; background: rgba(0,0,0,.35); border: 1px solid rgba(216,178,92,.45);
@@ -75,17 +83,21 @@
   .blind-table th { color: #e8c877; font-weight: 600; }
 
   /* ---------- Game layout ---------- */
-  #game { height: 100dvh; display: flex; flex-direction: column; }
+  #game { height: 100%; display: flex; flex-direction: column; }
+  /* Fixed height: room chip text ("连接中" appearing) or the level clock must
+     never change the topbar height, or the flex:1 table below rescales. */
   #topbar {
     display: flex; align-items: center; gap: 8px; padding: 8px 12px 4px; font-size: 13px; color: #cfe0d2;
+    height: 50px; flex: none; overflow: hidden;
   }
   #roomChip {
     display: flex; align-items: center; gap: 5px; padding: 5px 9px; border-radius: 999px; font-size: 13px; white-space: nowrap;
     background: rgba(0,0,0,.35); border: 1px solid rgba(216,178,92,.4); color: #f0e3bc; font-weight: 700; letter-spacing: 1px;
+    min-width: 0; overflow: hidden;
   }
   #roomChip small { color: #a9c2ae; font-weight: 400; letter-spacing: 0; }
   #roomKey { letter-spacing: .5px; }
-  #levelInfo { flex: 1; font-size: 11.5px; text-align: center; color: #d7e4d8; white-space: nowrap; overflow: hidden; }
+  #levelInfo { flex: 1; min-width: 0; font-size: 11.5px; text-align: center; color: #d7e4d8; white-space: nowrap; overflow: hidden; }
   #levelInfo b { color: #e8c877; }
   .icon-btn {
     width: 36px; height: 36px; border-radius: 50%; font-size: 16px; color: #f0e3bc;
@@ -96,7 +108,7 @@
   #tableWrap { flex: 1; position: relative; margin: 2px 6px 0; min-height: 0; }
   /* Wooden rail */
   #rail {
-    position: absolute; inset: 0; border-radius: 50% / 42%;
+    position: absolute; inset: 0; border-radius: 50% / 42%; transform: translateZ(0);
     background:
       radial-gradient(120% 100% at 50% 30%, rgba(255,220,170,.35), rgba(0,0,0,0) 55%),
       repeating-linear-gradient(93deg, #6d4322 0 26px, #7c4e28 26px 52px, #633c1e 52px 78px);
@@ -104,7 +116,7 @@
   }
   /* Green felt */
   #felt {
-    position: absolute; inset: 15px; border-radius: 50% / 42%;
+    position: absolute; inset: 15px; border-radius: 50% / 42%; transform: translateZ(0);
     background:
       radial-gradient(90% 75% at 50% 38%, #2e8b5e 0%, #1f6b45 48%, #145233 78%, #0d3d25 100%);
     box-shadow: inset 0 0 0 2px rgba(216,178,92,.35), inset 0 14px 34px rgba(0,0,0,.45), inset 0 -18px 34px rgba(0,0,0,.4);
@@ -119,23 +131,25 @@
     content: ""; position: absolute; inset: 0;
     background: radial-gradient(55% 42% at 50% 44%, rgba(255,246,200,.14), transparent 70%);
   }
-  #watermark {
-    position: absolute; left: 47%; top: 67.5%; z-index: 2; transform: rotate(-16deg);
-    font-size: 12.5px; letter-spacing: 2.5px; font-weight: 700; color: rgba(255,240,200,.5);
-    text-shadow: 0 1px 3px rgba(0,0,0,.45); pointer-events: none; white-space: nowrap;
-  }
   #cryptoNote {
     position: absolute; left: 50%; top: 56.5%; z-index: 2; transform: translateX(-50%);
-    width: min(640px, 68%); text-align: center; pointer-events: none;
+    width: min(640px, 68%); text-align: center; pointer-events: none; will-change: transform;
     font-size: 10.5px; line-height: 1.5; letter-spacing: .3px; color: rgba(255,240,200,.62);
     text-shadow: 0 1px 3px rgba(0,0,0,.55);
+  }
+  /* Felt watermark, bottom-right inside the rail, above the bottom-right
+     seat. Absolutely positioned and below seats/cards/bets (z-index 2), so
+     it never covers them, takes no layout space, and cannot shift anything. */
+  #feltMotto {
+    position: absolute; right: 22%; bottom: 7.5%; z-index: 2; transform: translateZ(0); pointer-events: none;
+    white-space: nowrap; font-size: 11px; line-height: 1.4; letter-spacing: 2px;
+    color: rgba(255,240,200,.55); text-shadow: 0 1px 3px rgba(0,0,0,.55);
   }
   #center {
     position: absolute; left: 50%; top: 42%; transform: translate(-50%,-50%); z-index: 6;
     display: flex; flex-direction: column; align-items: center; gap: 7px; width: 92%;
   }
   #board .card[data-idx] { cursor: pointer; }
-  #board .card[data-idx]:active { transform: scale(.95); }
   #potLabel {
     display: flex; align-items: center; gap: 8px; padding: 4px 14px 4px 6px; border-radius: 999px;
     background: rgba(0,0,0,.42); border: 1px solid rgba(216,178,92,.45);
@@ -143,31 +157,34 @@
   }
   #potChips { position: relative; width: 30px; height: 26px; }
   #board { display: flex; gap: 6px; justify-content: center; min-height: 74px; align-items: center; }
-  #phaseLabel { font-size: 12.5px; color: rgba(240,245,230,.85); letter-spacing: 2px; text-shadow: 0 1px 3px rgba(0,0,0,.6); text-align: center; }
   #banner {
-    position: absolute; left: 50%; top: 24%; transform: translate(-50%,-50%) scale(.9); z-index: 8;
+    position: absolute; left: 50%; top: 24%; transform: translate(-50%,-50%); z-index: 8;
     padding: 10px 22px; border-radius: 14px; text-align: center; pointer-events: none;
     background: linear-gradient(180deg, rgba(46,32,8,.92), rgba(24,16,4,.92));
     border: 1px solid rgba(216,178,92,.7); color: #ffe9b0; font-size: 17px; font-weight: 700; line-height: 1.5;
-    box-shadow: 0 14px 34px rgba(0,0,0,.55); opacity: 0; transition: opacity .3s, transform .3s; max-width: 88%;
+    box-shadow: 0 14px 34px rgba(0,0,0,.55); opacity: 0; max-width: 88%;
   }
-  #banner.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+  #banner.show { opacity: 1; }
   #banner small { display: block; font-size: 13px; font-weight: 400; color: #e6d9ae; }
 
   /* ---------- Cards ---------- */
   .card {
     width: 52px; height: 74px; border-radius: 7px; background: linear-gradient(160deg, #ffffff, #eef0ea);
     box-shadow: 0 4px 10px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.12);
-    position: relative; flex: none; color: #1c2430;
-    animation: dealIn .45s cubic-bezier(.2,.9,.3,1.2) both;
+    position: relative; flex: none; color: #1c2430; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    transform: translateZ(0);
   }
+  /* Cards NEVER animate. No deal-in, no flip, no transform animation on any
+     card (board, hero, seat mini-cards): a card appears in its final place
+     and stays pixel-fixed until it leaves the table. Any card animation —
+     even one meant to play once — was seen on phones as every card on the
+     table shaking whenever the turn moved. */
   .card.red { color: #c62f3b; }
   .card .corner { position: absolute; top: 4px; left: 6px; font-size: 17px; font-weight: 800; line-height: 1.02; text-align: center; }
   .card .corner i { display: block; font-style: normal; font-size: 14px; }
   .card .pip { position: absolute; right: 5px; bottom: 2px; font-size: 30px; line-height: 1; opacity: .92; }
   .card.empty {
     background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.24);
-    animation: none;
   }
   .card.back {
     background:
@@ -176,11 +193,7 @@
       linear-gradient(160deg, #a52a35, #7c1a24);
     box-shadow: 0 3px 8px rgba(0,0,0,.45), inset 0 0 0 3px #f4ead2, inset 0 0 0 4px rgba(0,0,0,.25);
   }
-  @keyframes dealIn {
-    from { transform: translateY(-46px) rotate(-7deg) scale(.7); opacity: 0; }
-    to { transform: translateY(0) rotate(0) scale(1); opacity: 1; }
-  }
-  .card.win-card { box-shadow: 0 0 0 2.5px #f2d488, 0 0 18px rgba(242,212,136,.85); }
+  .card.win-card { box-shadow: 0 0 0 2.5px #f2d488; }
 
   /* ---------- Chips ---------- */
   .chip {
@@ -190,7 +203,7 @@
   }
   .chip::before {
     content: ""; position: absolute; inset: 5px; border-radius: 50%;
-    background: inherit; filter: brightness(1.12);
+    background: inherit;
     box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.65), inset 0 2px 4px rgba(0,0,0,.3);
   }
   .chip span { position: relative; z-index: 1; font-size: 9px; font-weight: 800; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); letter-spacing: -.2px; }
@@ -205,21 +218,21 @@
   .chip.c100000{background: repeating-conic-gradient(#c43a7d 0 24deg, #f5f2e8 24deg 60deg); }
   .chip-stack { position: relative; width: 32px; height: 38px; }
   .chip-stack .chip { left: 1px; }
-  .fly-chip { position: absolute; z-index: 9; pointer-events: none; margin: -15px 0 0 -15px; }
 
   /* ---------- Seats ---------- */
   .seat {
-    position: absolute; z-index: 5; width: 78px; transform: translate(-50%,-50%);
+    position: absolute; z-index: 5; width: 78px; transform: translate(-50%,-50%) translateZ(0);
     display: flex; flex-direction: column; align-items: center; pointer-events: none;
   }
-  .seat .mini-cards { display: flex; height: 34px; margin-bottom: -12px; z-index: 1; }
+  /* Fixed-height slot: cards appearing / being revealed must not change the
+     seat's height, or the whole seat (translate -50%,-50%) jumps. */
+  .seat .mini-cards { display: flex; align-items: flex-end; height: 34px; margin-bottom: -12px; z-index: 1; }
   .seat .mini-cards .card { width: 25px; height: 36px; border-radius: 4px; }
-  .seat .mini-cards .card:first-child { transform: rotate(-9deg) translateX(3px); }
-  .seat .mini-cards .card:last-child { transform: rotate(9deg) translateX(-3px); }
+  .seat .mini-cards .card:first-child { --card-end: rotate(-9deg) translateX(3px) translateZ(0); transform: var(--card-end); }
+  .seat .mini-cards .card:last-child { --card-end: rotate(9deg) translateX(-3px) translateZ(0); transform: var(--card-end); }
   .seat .mini-cards .card .corner { font-size: 10px; top: 2px; left: 3px; }
   .seat .mini-cards .card .corner i { font-size: 9px; }
   .seat .mini-cards .card .pip { display: none; }
-  .seat .mini-cards.revealed { height: 44px; }
   .seat .mini-cards.revealed .card { width: 31px; height: 44px; }
   .avatar-wrap { position: relative; z-index: 2; }
   .avatar {
@@ -229,14 +242,13 @@
     border: 2.5px solid rgba(255,255,255,.85);
     box-shadow: 0 5px 12px rgba(0,0,0,.5), inset 0 -6px 10px rgba(0,0,0,.28), inset 0 4px 8px rgba(255,255,255,.3);
   }
-  .seat.turn .avatar { border-color: #f2d488; animation: turnPulse 1s ease-in-out infinite alternate; }
-  @keyframes turnPulse {
-    from { box-shadow: 0 0 0 3px rgba(242,212,136,.55), 0 0 16px rgba(242,212,136,.7); }
-    to   { box-shadow: 0 0 0 6px rgba(242,212,136,.25), 0 0 26px rgba(242,212,136,.95); }
-  }
-  .seat.winner .avatar { border-color: #ffe9b0; box-shadow: 0 0 0 4px rgba(255,233,176,.6), 0 0 30px rgba(255,220,120,.95); }
-  .seat.folded { opacity: .45; filter: grayscale(.7); }
-  .seat.eliminated { opacity: .38; filter: grayscale(1); }
+  /* Static gold ring, no infinite pulse: animating a large blurred
+     box-shadow repainted the whole table layer every frame on phones,
+     which read as the entire screen shimmering while someone was to act. */
+  .seat.turn .avatar { border-color: #f2d488; box-shadow: 0 0 0 3.5px rgba(242,212,136,.85); }
+  .seat.winner .avatar { border-color: #ffe9b0; box-shadow: 0 0 0 4px rgba(255,233,176,.75); }
+  .seat.folded { opacity: .45; }   /* opacity only: a filter repaints the seat incl. its cards */
+  .seat.eliminated { opacity: .38; }
   .dealer-btn {
     position: absolute; right: -9px; top: -5px; width: 20px; height: 20px; border-radius: 50%; z-index: 3;
     background: radial-gradient(circle at 35% 30%, #fff, #d9d4c4); color: #333; font-size: 11px; font-weight: 800;
@@ -253,37 +265,48 @@
     border: 1px solid rgba(74,52,5,.45);
   }
   .nameplate {
-    margin-top: 3px; min-width: 62px; max-width: 88px; padding: 2px 8px 3px; border-radius: 9px; text-align: center;
+    margin-top: 3px; width: 70px; padding: 2px 6px 3px; border-radius: 9px; text-align: center;
     background: linear-gradient(180deg, rgba(20,26,22,.92), rgba(8,12,10,.92));
     border: 1px solid rgba(255,255,255,.22); box-shadow: 0 4px 10px rgba(0,0,0,.45);
   }
-  .seat.hero-seat .nameplate { border-color: rgba(242,212,136,.8); min-width: 98px; max-width: 114px; }
+  .seat.hero-seat .nameplate { border-color: rgba(242,212,136,.8); width: 108px; }
   .seat.hero-seat .nameplate .nm { font-size: 11.5px; }
   .nameplate .nm { font-size: 12.5px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
   .nameplate .stk { font-size: 12px; color: #f2d488; font-weight: 700; line-height: 1.25; }
   .nameplate .stk.allin { color: #ff8a7a; letter-spacing: 1.5px; font-weight: 800; }
-  .turn-bar { width: 62px; height: 4px; border-radius: 2px; background: rgba(0,0,0,.45); margin-top: 3px; overflow: hidden; }
-  .turn-bar i { display: block; height: 100%; background: linear-gradient(90deg, #f2d488, #e07b24); border-radius: 2px; }
+  /* Always in the layout (only visibility toggles): inserting/removing it on
+     each turn change used to change both seats' heights and make them jump. */
+  .turn-bar { width: 62px; height: 4px; border-radius: 2px; background: rgba(0,0,0,.45); margin-top: 3px; overflow: hidden; visibility: hidden; }
+  .seat.turn .turn-bar { visibility: visible; }
+  /* scaleX, not width: the countdown ticks twice a second and must not
+     trigger layout inside the seat. */
+  .turn-bar i { display: block; width: 100%; height: 100%; background: linear-gradient(90deg, #f2d488, #e07b24); border-radius: 2px; transform-origin: left center; }
   .bubble {
     position: absolute; z-index: 7; left: 50%; bottom: calc(100% + 2px); transform: translateX(-50%);
     padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; white-space: nowrap;
     background: rgba(255,251,238,.96); color: #33302a; box-shadow: 0 4px 10px rgba(0,0,0,.4);
-    animation: bubbleIn .25s ease both;
   }
+  .bubble.off { opacity: 0; visibility: hidden; }
   .bubble.shift-in-l { left: calc(50% + 34px); }
   .bubble.shift-in-r { left: calc(50% - 34px); }
   .bubble.chat { background: rgba(38,52,44,.95); color: #eaf3e6; border: 1px solid rgba(255,255,255,.25); font-weight: 400; }
-  @keyframes bubbleIn { from { opacity: 0; transform: translateX(-50%) translateY(6px) scale(.85); } to { opacity: 1; transform: translateX(-50%); } }
   .bet-spot {
     position: absolute; z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 1px;
-    transform: translate(-50%,-50%); pointer-events: none;
+    transform: translate(-50%,-50%) translateZ(0); pointer-events: none;
   }
+  .bet-spot.off { opacity: 0; visibility: hidden; }
   .bet-amt {
     padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 800; color: #ffe9b0;
     background: rgba(0,0,0,.55); border: 1px solid rgba(242,212,136,.5);
   }
-  .hand-name { font-size: 11.5px; color: #ffe9b0; text-shadow: 0 1px 3px rgba(0,0,0,.8); font-weight: 700; margin-top: 2px; white-space: nowrap; }
-  .win-amt { font-size: 14px; font-weight: 800; color: #ffd968; text-shadow: 0 1px 4px rgba(0,0,0,.8); animation: bubbleIn .3s ease both; }
+  /* Absolutely positioned under the nameplate: hand name / winnings appearing
+     at showdown must not grow the seat and shift it. */
+  .seat-extra {
+    position: absolute; top: calc(100% + 1px); left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; z-index: 6;
+  }
+  .hand-name { font-size: 11.5px; line-height: 1.3; color: #ffe9b0; text-shadow: 0 1px 3px rgba(0,0,0,.8); font-weight: 700; margin-top: 2px; white-space: nowrap; }
+  .win-amt { font-size: 14px; line-height: 1.3; font-weight: 800; color: #ffd968; text-shadow: 0 1px 4px rgba(0,0,0,.8); }
 
   /* Hero hole cards */
   #heroCards {
@@ -291,11 +314,11 @@
     display: flex; align-items: flex-end; pointer-events: none;
   }
   #heroCards .card { width: 62px; height: 88px; border-radius: 9px; }
-  #heroCards .card:first-child { transform: rotate(-6deg) translateX(7px); }
-  #heroCards .card:last-child { transform: rotate(6deg) translateX(-7px); }
+  #heroCards .card:first-child { --card-end: rotate(-6deg) translateX(7px) translateZ(0); transform: var(--card-end); }
+  #heroCards .card:last-child { --card-end: rotate(6deg) translateX(-7px) translateZ(0); transform: var(--card-end); }
   #heroCards .card .corner { font-size: 21px; }
   #heroCards .card .pip { font-size: 38px; }
-  #heroCards.folded { opacity: .4; filter: grayscale(.8); }
+  #heroCards.folded { opacity: .4; }
   #heroHand {
     position: absolute; left: 50%; bottom: calc(13% + 94px); transform: translateX(-50%); z-index: 6;
     padding: 2px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; color: #ffe9b0;
@@ -303,15 +326,20 @@
   }
 
   /* ---------- Action bar ---------- */
-  #actionBar { padding: 8px 12px 12px; min-height: 128px; }
-  #statusLine { text-align: center; font-size: 13.5px; color: #cfe0d2; margin-bottom: 8px; min-height: 19px; }
+  /* Fixed height: the raise controls are taller than the chat row, so a
+     content-sized bar used to grow/shrink as the turn reached/left the hero,
+     resizing the whole table (flex:1) and shifting every seat and card. */
+  #actionBar { padding: 8px 12px 12px; height: 160px; flex: none; overflow: hidden; }
+  /* Fixed single line: a status that wraps to two lines would push the
+     buttons down inside the bar on every turn change. */
+  #statusLine { text-align: center; font-size: 13.5px; color: #cfe0d2; margin-bottom: 8px; height: 19px; line-height: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #statusLine b { color: #ffe9b0; }
   .act-row { display: flex; gap: 10px; }
   .act-btn {
     flex: 1; padding: 14px 6px; border-radius: 14px; font-size: 17px; font-weight: 800; letter-spacing: 1px; color: #fff;
     box-shadow: 0 6px 14px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.35);
   }
-  .act-btn:active { transform: translateY(1px); }
+  .act-btn:active { filter: brightness(1.1); }
   .act-btn small { display: block; font-size: 12.5px; font-weight: 600; opacity: .9; margin-top: 1px; }
   #btnFold { background: linear-gradient(180deg, #8a4a4a, #6e3434); }
   #btnCall { background: linear-gradient(180deg, #3d9e68, #27784c); }
@@ -344,7 +372,7 @@
     display: flex; align-items: center; justify-content: center; padding: 18px;
   }
   #modal {
-    width: min(440px, 100%); max-height: 86dvh; overflow-y: auto; padding: 20px;
+    width: min(440px, 100%); max-height: 86vh; max-height: 86svh; overflow-y: auto; padding: 20px;
     background: linear-gradient(180deg, #1c3a2a, #122a1e); border: 1px solid rgba(216,178,92,.45);
     border-radius: 18px; box-shadow: 0 24px 50px rgba(0,0,0,.6);
   }
@@ -356,7 +384,7 @@
     position: fixed; left: 50%; top: 16%; transform: translateX(-50%) translateY(-8px); z-index: 40;
     padding: 10px 20px; border-radius: 999px; background: rgba(10,18,13,.94); color: #f3efe4;
     border: 1px solid rgba(216,178,92,.55); font-size: 14.5px; opacity: 0; pointer-events: none;
-    transition: opacity .25s, transform .25s; max-width: 90vw; text-align: center;
+    max-width: 90vw; text-align: center;
   }
   #toast.show { opacity: 1; transform: translateX(-50%); }
 
@@ -388,16 +416,15 @@
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
     cursor: pointer; padding: 20px;
   }
-  #cardZoom .card { width: 228px; height: 324px; border-radius: 16px; animation: zoomIn .22s ease both; }
+  #cardZoom .card { width: 228px; height: 324px; border-radius: 16px; }
   #cardZoom .card .corner { top: 14px; left: 18px; font-size: 56px; }
   #cardZoom .card .corner i { font-size: 46px; }
   #cardZoom .card .pip { right: 16px; bottom: 8px; font-size: 104px; }
-  @keyframes zoomIn { from { transform: scale(.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   #cardZoomLabel { font-size: 17px; font-weight: 700; letter-spacing: 2px; color: #ffe9b0; }
   .zoom-hint { font-size: 13px; color: #a9c2ae; letter-spacing: 1px; }
   @media (max-width: 480px) {
     /* room chip now carries code + key: give the level line its own row */
-    #topbar { flex-wrap: wrap; row-gap: 1px; }
+    #topbar { flex-wrap: wrap; row-gap: 1px; height: 68px; }
     #roomChip { font-size: 12px; padding: 5px 7px; gap: 4px; }
     #levelInfo { order: 5; flex: 1 1 100%; text-align: left; padding-left: 4px; }
     #btnSound { margin-left: auto; }
@@ -420,12 +447,8 @@
     .nameplate .stk { font-size: 13.5px; }
     #heroCards .card { width: 74px; height: 104px; }
     #actionBar { width: min(760px, 100%); margin: 0 auto; }
-    #watermark { font-size: 14px; left: 57%; top: 67%; }
     #cryptoNote { font-size: 11.5px; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .card, .bubble, .win-amt, #cardZoom .card { animation: none; }
-    .seat.turn .avatar { animation: none; }
+    #feltMotto { right: 19%; bottom: 22%; }
   }
 </style>
 </head>
@@ -435,7 +458,7 @@
 <div id="lobby">
   <div class="lobby-suits">♠ ♥ ♣ ♦</div>
   <h1>德州扑克</h1>
-  <div class="lobby-sub">九 人 桌 · <b>娱乐竞技，禁止赌博</b></div>
+  <div class="lobby-sub">九 人 桌 · <b>娱乐竞技，禁止赌博</b> · v17</div>
 
   <div class="panel">
     <label for="nameInput">你的名字（牌桌上显示这个名字）</label>
@@ -448,6 +471,7 @@
     </div>
     <div id="joinStatus" class="join-status hidden" role="status"></div>
     <button class="btn-ghost hidden" id="btnRetryJoin">重新连接</button>
+    <button class="btn-ghost btn-test" id="btnTestSound">🔊 测试声音（筹码声 + 语音）</button>
     <label class="join-label">好友开好桌后，把房间号和房间密钥告诉你，两个都输入即可加入，不用注册登录。连不上时确认房主页面还开着、双方都是最新版，再点重新连接。</label>
   </div>
 
@@ -465,7 +489,7 @@
   <div id="topbar">
     <button id="roomChip" title="点一下复制房间号和密钥"><span id="roomCode">······</span><small id="roomKeyLabel" class="hidden">密钥</small><span id="roomKey"></span><small id="roomConn" class="hidden">连接中</small></button>
     <div id="levelInfo" class="num"></div>
-    <button class="icon-btn" id="btnSound" aria-label="声音开关">🔊</button>
+    <button class="icon-btn" id="btnSound" aria-label="声音开关（语音播报和音效）">🔊</button>
     <button class="icon-btn" id="btnRules" aria-label="规则">?</button>
     <button class="icon-btn" id="btnLeave" aria-label="离开牌桌">✕</button>
   </div>
@@ -473,12 +497,11 @@
   <div id="tableWrap">
     <div id="rail"></div>
     <div id="felt"></div>
-    <div id="watermark">娱乐竞技，禁止赌博</div>
-    <div id="cryptoNote">底牌在传输中已加密，他人无法从中转通道偷看；但发牌由房主手机完成，房主仍可能看到所有底牌，无法防止房主作弊。</div>
+    <div id="cryptoNote">底牌已加密</div>
+    <div id="feltMotto">娱乐竞技，禁止赌博</div>
     <div id="center">
       <div id="potLabel"><span id="potChips"></span><span>底池 <span id="potAmt" class="num">0</span></span></div>
       <div id="board"></div>
-      <div id="phaseLabel"></div>
     </div>
     <div id="seats"></div>
     <div id="bets"></div>
@@ -517,10 +540,11 @@
   <div id="modal">
     <h2>牌局规则</h2>
     <p>九人桌无限注德州扑克，每人起始筹码 <b>60,000</b>。没坐满的位置自动有人补齐，真人输入房间号和房间密钥加入会顶替一个位置；真人离开后位置自动补上。</p>
-    <p class="crypto-note">底牌在传输中已加密，他人无法从中转通道偷看；但发牌由房主手机完成，房主仍可能看到所有底牌，无法防止房主作弊。</p>
-    <p>复活就是加筹码：L1–L4 筹码输光可<b>复活一次</b>，补到 60,000 继续打（头像旁的金色「复」标记表示还有复活机会）；<b>每人仅一次，L5 起不能再加</b>，机会用完或到了 L5 后输光就出局。L8 起每手加前注（ante = 小盲）。行动时间 30 秒，超时自动 Check 过牌 / Fold 弃牌。</p>
+    <p class="crypto-note">底牌已加密</p>
+    <p>复活就是加筹码：L1–L4 筹码输光可<b>复活一次</b>，补到 60,000 继续打（头像旁的金色「复」标记表示还有复活机会）；<b>每人仅一次，L5 起不能再加</b>，机会用完或到了 L5 后输光就出局。L8 起每手加前注（ante = 小盲）。行动时间 30 秒，超时自动 Check 过牌 / Fold 弃牌。每位玩家的操作、发牌、公共牌和赢牌都会用专业术语语音播报，右上角按钮可同时静音语音和音效。</p>
     <table class="blind-table" id="modalBlinds"></table>
     <p style="text-align:center;color:#e8c877;letter-spacing:3px;font-weight:700;">娱乐竞技，禁止赌博</p>
+    <button class="btn-ghost btn-test" id="btnTestSound2">🔊 测试声音（筹码声 + 语音）</button>
     <button class="btn-gold" id="btnCloseModal">知道了</button>
   </div>
 </div>
@@ -687,11 +711,14 @@ function toast(msg, ms) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(function () { t.classList.remove("show"); }, ms || 2600);
 }
-/* ---------- Casino chip sounds (synthesized, no audio files) ----------
-   Only chips make noise: Call / Bet / Raise / Re-raise get a clear chip
-   clatter. ALL IN is the big one: the loudest full-stack shove plus a
-   spoken "All in!" so it can never be missed, whoever shoves (hero, AI or
-   a friend). Fold, Check and dealing are silent. Sound is ON by default. */
+/* ---------- Casino chip sounds + dealer voice (no audio files) ----------
+   Betting actions get a clear chip clatter, and every table action is also
+   announced in professional poker terms: the player's name, then Call /
+   Bet / Raise / Re-raise / Fold / Check / All in. Dealing, the streets and
+   winning the pot are announced too. ALL IN keeps the big full-stack shove
+   under a spoken "All in!", whoever shoves (hero, AI or a friend). A newer
+   announcement interrupts the previous one instead of queueing behind it.
+   Sound is ON by default; the top-right switch mutes voice and chips. */
 var audioCtx = null, soundOn = true, masterGain = null, noiseBuf = null;
 var silentEl = null;        /* looping silent <audio>: switches iOS to the
                                playback session so the phone's silent switch
@@ -700,7 +727,7 @@ var silentEl = null;        /* looping silent <audio>: switches iOS to the
 var audioConfirmed = false; /* played the soft confirmation tick once */
 var speechPrimed = false;   /* iOS only lets speechSynthesis speak later if
                                it first spoke inside a user gesture */
-var enVoice = null, lastAllInVoiceAt = 0;
+var enVoice = null, zhVoice = null;
 function ensureAudio() {
   try {
     /* Safari 16.4+: ask for the playback session explicitly (same goal as
@@ -711,7 +738,7 @@ function ensureAudio() {
       if (!AC) return null;
       audioCtx = new AC();
       masterGain = audioCtx.createGain();
-      masterGain.gain.value = soundOn ? 1.0 : 0;
+      masterGain.gain.value = soundOn ? 1.3 : 0;
       var comp = audioCtx.createDynamicsCompressor();
       comp.threshold.value = -18; comp.knee.value = 18; comp.ratio.value = 8;
       comp.attack.value = 0.003; comp.release.value = 0.25;
@@ -747,6 +774,7 @@ function startSilentLoop() {
       silentEl = document.createElement("audio");
       silentEl.src = URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
       silentEl.loop = true;
+      silentEl.volume = 1;
       silentEl.setAttribute("playsinline", "");
       silentEl.preload = "auto";
     }
@@ -756,49 +784,160 @@ function startSilentLoop() {
     }
   } catch (e) { /* the WebAudio path below still works without it */ }
 }
-/* Prime speechSynthesis with a silent utterance inside a real tap, so a
-   later ALL IN (possibly an AI's, with no tap of ours) is allowed to speak. */
+/* Prime speechSynthesis with a silent utterance inside a real tap, so later
+   dealer announcements (an AI's or a friend's action, with no tap of ours)
+   are allowed to speak on iOS. The text must not be empty: an empty
+   utterance can stick in the pending state on iOS, and then every real
+   announcement found the synth "busy" and went through the cancel path. */
 function primeSpeech() {
   if (speechPrimed) return;
   speechPrimed = true;
   try {
     if (!("speechSynthesis" in window) || !window.SpeechSynthesisUtterance) return;
-    var u = new SpeechSynthesisUtterance("");
+    var u = new SpeechSynthesisUtterance(".");
     u.volume = 0;
+    u.rate = 2;
     window.speechSynthesis.speak(u);
   } catch (e) { /* voice is a bonus; chip sound does not depend on it */ }
 }
-function pickEnVoice() {
+/* Chinese names are read by a Chinese voice, poker terms by an English one. */
+function pickVoice(lang) {
   try {
-    if (enVoice) return enVoice;
+    if (lang === "zh-CN" && zhVoice) return zhVoice;
+    if (lang === "en-US" && enVoice) return enVoice;
     var voices = window.speechSynthesis.getVoices() || [];
-    for (var i = 0; i < voices.length; i++)
-      if (/^en[-_]US/i.test(voices[i].lang)) { enVoice = voices[i]; break; }
-    if (!enVoice) for (var j = 0; j < voices.length; j++)
-      if (/^en/i.test(voices[j].lang)) { enVoice = voices[j]; break; }
-  } catch (e) {}
-  return enVoice;
+    var exact = lang === "zh-CN" ? /^zh[-_]CN/i : /^en[-_]US/i;
+    var loose = lang === "zh-CN" ? /^zh/i : /^en/i;
+    var found = null;
+    for (var i = 0; i < voices.length && !found; i++)
+      if (exact.test(voices[i].lang)) found = voices[i];
+    for (var j = 0; j < voices.length && !found; j++)
+      if (loose.test(voices[j].lang)) found = voices[j];
+    if (found) { if (lang === "zh-CN") zhVoice = found; else enVoice = found; }
+    return found;
+  } catch (e) { return null; }
 }
 try {
   if ("speechSynthesis" in window)
-    window.speechSynthesis.onvoiceschanged = function () { enVoice = null; pickEnVoice(); };
+    window.speechSynthesis.onvoiceschanged = function () { enVoice = null; zhVoice = null; };
 } catch (e) {}
-/* The spoken half of ALL IN. Called synchronously from sfx(), so for the
-   hero's own tap it happens inside the click gesture. Never throws and
-   never blocks the chip shove if speech is unavailable. */
-function speakAllIn() {
+var pendingSpeech = null, pendingSpeechTimer = null;
+function stopAnnouncements() {
+  pendingSpeech = null;
+  if (pendingSpeechTimer) { clearTimeout(pendingSpeechTimer); pendingSpeechTimer = null; }
+  try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
+}
+function speakParts(parts) {
+  var synth = window.speechSynthesis;
+  try { synth.resume(); } catch (e) {}   /* cancel() can leave iOS paused */
+  parts.forEach(function (part) {
+    if (!part || !part.text) return;
+    var u = new SpeechSynthesisUtterance(part.text);
+    u.lang = part.lang || "en-US";
+    u.volume = 1;
+    u.rate = part.rate || (u.lang === "zh-CN" ? 1.0 : 1.02);
+    u.pitch = part.pitch || 1;
+    var voice = pickVoice(u.lang);
+    if (voice) u.voice = voice;
+    synth.speak(u);
+  });
+}
+/* THE one sound path for every table event — ALL IN, Call, Raise,
+   Re-raise, Bet, Fold, Check, blinds, dealing, streets, winning, test.
+   There is no second path: nothing here waits on a resume() promise,
+   nothing is delayed by a timer, and no watchdog cancels an utterance
+   that is slow to start. In the same synchronous tick, for every key:
+     1. the silent loop + AudioContext resume are kicked off,
+     2. the WebAudio sound is scheduled immediately (if the context is
+        still resuming, its clock is frozen, so the sound plays the
+        moment it starts — exactly how the hero's ALL IN always worked),
+     3. the dealer line is spoken immediately.
+   Why only ALL IN was heard before: its sound is a 1.35s broadband
+   shove (thump + noise swell + ~100 chip hits), while Call/Fold/Check
+   were 0.16-0.42s of narrowband noise a phone speaker barely renders;
+   non-gesture actions additionally waited on the resume() promise and
+   were dropped after 600ms; and the voice, when the synth was busy,
+   was cancelled and re-spoken 160ms later (950/1350ms for streets and
+   the winner), with a 900ms watchdog that could cancel it again.
+   Now every action gets the ALL IN recipe at ALL IN loudness (see
+   playSfx) through this same synchronous path. */
+function tableAnnounce(key, parts) {
   if (!soundOn) return;
-  var now = Date.now();
-  if (now - lastAllInVoiceAt < 1500) return;   /* two shoves at once: one shout */
-  lastAllInVoiceAt = now;
+  /* 1+2: sound first, scheduled now, never gated on a promise. */
+  try {
+    startSilentLoop();
+    var ctx = ensureAudio();
+    if (ctx) {
+      if (ctx.state !== "running") {
+        var p = ctx.resume();
+        if (p && p.catch) p.catch(function () {});
+      }
+      if (key) playSfx(key);
+    }
+  } catch (e) { /* voice below still speaks */ }
+  /* 3: voice. When the synth is idle (the hero's own tap after thinking,
+     which is why ALL IN was always heard) speak synchronously in this
+     tick — that path is unchanged. When it is busy (AI actions land
+     every ~1-2s, inside the previous announcement), iOS drops an
+     utterance spoken in the same tick as cancel(): cancel, then speak
+     the latest line 90ms later. A newer line replaces the pending one,
+     so announcements never queue up stale. The chip sound above is
+     never delayed either way. */
+  if (!parts || !parts.length) return;
   try {
     if (!("speechSynthesis" in window) || !window.SpeechSynthesisUtterance) return;
-    var u = new SpeechSynthesisUtterance("All in!");
-    u.lang = "en-US"; u.volume = 1; u.rate = 0.92; u.pitch = 0.85;
-    var voice = pickEnVoice();
-    if (voice) u.voice = voice;
-    window.speechSynthesis.speak(u);
-  } catch (e) { /* chip sound still plays */ }
+    var synth = window.speechSynthesis;
+    if (synth.speaking || synth.pending || pendingSpeechTimer) {
+      pendingSpeech = parts;
+      synth.cancel();
+      if (!pendingSpeechTimer) {
+        pendingSpeechTimer = setTimeout(function () {
+          pendingSpeechTimer = null;
+          var p = pendingSpeech; pendingSpeech = null;
+          if (p && soundOn) { try { speakParts(p); } catch (e) {} }
+        }, 90);
+      }
+    } else {
+      speakParts(parts);
+    }
+  } catch (e) { /* chip sound already played */ }
+}
+function nameLang(name) {
+  return /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/.test(name) ? "zh-CN" : "en-US";
+}
+function termPart(text, rate, pitch) {
+  return { text: text, lang: "en-US", rate: rate || 1.02, pitch: pitch || 1 };
+}
+/* "老陈" + "Raise to 4,000." / "Alex, Raise to 4,000." — name first, then the
+   professional term (with the amount where a dealer would call it). */
+function actionParts(name, key, amount) {
+  /* No thousands separators in speech: "1,100" makes some voices stumble. */
+  var amt = typeof amount === "number" ? (amount > 0 ? String(Math.round(amount)) : "")
+                                       : String(amount || "").replace(/,/g, "");
+  var term = "", rate = 1.02, pitch = 1;
+  if (key === "fold") term = "Fold.";
+  else if (key === "check") term = "Check.";
+  else if (key === "call") term = "Call" + (amt ? " " + amt : "") + ".";
+  else if (key === "bet") term = "Bet" + (amt ? " " + amt : "") + ".";
+  else if (key === "raise") term = "Raise" + (amt ? " to " + amt : "") + ".";
+  else if (key === "reraise") term = "Re-raise" + (amt ? " to " + amt : "") + ".";
+  else if (key === "allin") { term = "All in!"; rate = 0.92; pitch = 0.85; }
+  else if (key === "smallblind") term = "Small Blind.";
+  else if (key === "bigblind") term = "Big Blind.";
+  else if (key === "rebuy") term = "Rebuy.";
+  else if (key === "eliminated") term = "Eliminated.";
+  else if (key === "win") term = "wins the pot" + (amt ? ", " + amt : "") + ".";
+  else if (key === "split") term = "split the pot.";
+  else if (key === "champion") term = "wins the tournament.";
+  if (!term) return [];
+  /* ONE utterance for name + term. Splitting it into a Chinese name
+     utterance followed by an English term utterance let iOS drop the
+     second utterance (the actual "Call") or leave it until the next
+     player's announcement cancelled it — the name was heard, the action
+     never was. A Chinese voice reads the embedded term fine. */
+  var lang = nameLang(name);
+  return [{ text: name + (key === "win" || key === "split" || key === "champion" ? " " : ", ") + term,
+            lang: lang, rate: lang === "zh-CN" ? 1.0 : rate, pitch: pitch }];
 }
 /* Soft chip tick the first time audio actually runs, so the player hears
    immediately that sound is alive (and we know the unlock worked). */
@@ -809,6 +948,10 @@ function confirmTick() {
 }
 function unlockAudio(ev) {
   startSilentLoop();
+  try {
+    if ("speechSynthesis" in window && window.speechSynthesis.paused)
+      window.speechSynthesis.resume();
+  } catch (e) {}
   if (ev && (ev.type === "click" || ev.type === "touchend")) primeSpeech();
   var ctx = ensureAudio();
   if (!ctx) return;
@@ -829,7 +972,7 @@ function unlockAudio(ev) {
   document.addEventListener(ev, unlockAudio, { capture: true, passive: true });
 });
 document.addEventListener("visibilitychange", function () {
-  if (document.hidden) return;
+  if (document.hidden) { stopAnnouncements(); return; }   /* no stale backlog on return */
   if (audioCtx && audioCtx.state !== "running") {
     try { var p = audioCtx.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
   }
@@ -846,7 +989,7 @@ function noiseNode() {
    narrow 3–6kHz bandpass was nearly inaudible on a phone. */
 function chipHit(at, vol) {
   var src = noiseNode(), bp = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
-  bp.type = "bandpass"; bp.frequency.value = 1900 + Math.random() * 2300; bp.Q.value = 0.9;
+  bp.type = "bandpass"; bp.frequency.value = 1400 + Math.random() * 2400; bp.Q.value = 0.9;
   g.gain.setValueAtTime(vol, at);
   g.gain.exponentialRampToValueAtTime(0.0001, at + 0.075);
   src.connect(bp); bp.connect(g); g.connect(masterGain);
@@ -897,15 +1040,103 @@ function noiseSwell(delay, dur, fromHz, toHz, vol, type) {
   src.connect(f); f.connect(g); g.connect(masterGain);
   src.start(at); src.stop(at + dur + 0.05);
 }
+/* A card sliding / flicking across the felt (Fold, dealing, streets). */
+function cardFlick(delay, vol) {
+  noiseSwell(delay || 0, 0.16, 900, 3400, vol || 0.16, "bandpass");
+  noiseSwell((delay || 0) + 0.05, 0.1, 2400, 5200, (vol || 0.16) * 0.6, "bandpass");
+}
+/* Knuckles on the table — the professional Check signal. */
+function knock(delay, vol) {
+  var at = audioCtx.currentTime + (delay || 0);
+  var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(210, at);
+  o.frequency.exponentialRampToValueAtTime(95, at + 0.09);
+  g.gain.setValueAtTime(vol || 0.5, at);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + 0.13);
+  o.connect(g); g.connect(masterGain);
+  o.start(at); o.stop(at + 0.16);
+  var src = noiseNode(), bp = audioCtx.createBiquadFilter(), ng = audioCtx.createGain();
+  bp.type = "bandpass"; bp.frequency.value = 1100; bp.Q.value = 1.1;
+  ng.gain.setValueAtTime((vol || 0.5) * 0.5, at);
+  ng.gain.exponentialRampToValueAtTime(0.0001, at + 0.045);
+  src.connect(bp); bp.connect(ng); ng.connect(masterGain);
+  src.start(at); src.stop(at + 0.07);
+}
+/* Every action sounds like ALL IN does: the same recipe — a felt thump,
+   a broadband noise swell and a long chip clatter, ~1s at full volume —
+   only the flavour on top differs (Fold slides cards, Check knocks,
+   dealing flicks). The old short narrowband recipes for Call / Fold /
+   Check were effectively inaudible on a phone speaker next to the
+   ALL IN shove, which is why only ALL IN was ever heard. */
 function playSfx(name) {
-  if (name === "call") chipClatter(9, 0.22, 0.34, 0);
-  else if (name === "bet") { chipClatter(11, 0.28, 0.38, 0); thump(0.04, 0.1, 140); }
-  else if (name === "raise") { chipClatter(14, 0.34, 0.42, 0); thump(0.05, 0.13, 135); }
-  else if (name === "reraise") { chipClatter(18, 0.42, 0.46, 0); thump(0.04, 0.16, 130); thump(0.32, 0.1, 118); }
+  if (name === "call" || name === "bet") {
+    thump(0, 0.7, 120);
+    noiseSwell(0, 0.8, 420, 2600, 0.42, "lowpass");
+    chipClatter(48, 0.8, 0.72, 0.02);
+    chipClatter(18, 0.4, 0.55, 0.55);
+    thump(0.55, 0.35, 105);
+  }
+  else if (name === "raise" || name === "reraise") {
+    thump(0, 0.8, 115);
+    noiseSwell(0, 0.9, 420, 2800, 0.46, "lowpass");
+    noiseSwell(0.05, 0.8, 1400, 3600, 0.2, "bandpass");
+    chipClatter(56, 0.9, 0.72, 0.02);
+    chipClatter(22, 0.45, 0.58, 0.6);
+    thump(0.6, 0.4, 100);
+  }
+  else if (name === "fold") {
+    thump(0, 0.55, 130);
+    noiseSwell(0, 0.7, 700, 3400, 0.42, "bandpass");
+    cardFlick(0, 0.6); cardFlick(0.12, 0.55); cardFlick(0.3, 0.45);
+    chipClatter(16, 0.4, 0.5, 0.35);
+    thump(0.45, 0.3, 115);
+  }
+  else if (name === "check") {
+    thump(0, 0.6, 125);
+    noiseSwell(0, 0.7, 420, 2400, 0.36, "lowpass");
+    knock(0, 1.0); knock(0.2, 0.95); knock(0.45, 0.8);
+    chipClatter(14, 0.35, 0.45, 0.5);
+  }
+  else if (name === "smallblind" || name === "bigblind") {
+    thump(0, 0.6, 125);
+    noiseSwell(0, 0.7, 420, 2600, 0.38, "lowpass");
+    chipClatter(36, 0.7, 0.68, 0.02);
+    thump(0.5, 0.3, 110);
+  }
+  else if (name === "deal") {
+    thump(0, 0.65, 120);
+    noiseSwell(0, 0.85, 600, 3200, 0.4, "bandpass");
+    cardFlick(0, 0.55); cardFlick(0.15, 0.55); cardFlick(0.3, 0.55); cardFlick(0.45, 0.5);
+    chipClatter(36, 0.6, 0.68, 0.4);   /* blinds go in */
+    thump(0.7, 0.35, 105);
+  }
+  else if (name === "street") {
+    thump(0, 0.65, 120);
+    noiseSwell(0, 0.85, 600, 3400, 0.42, "bandpass");
+    cardFlick(0, 0.6); cardFlick(0.16, 0.55); cardFlick(0.32, 0.5);
+    chipClatter(30, 0.55, 0.62, 0.35);
+    thump(0.65, 0.35, 105);
+  }
+  else if (name === "win") {
+    thump(0, 0.8, 112);
+    noiseSwell(0, 0.95, 420, 2600, 0.46, "lowpass");
+    chipClatter(56, 0.9, 0.7, 0.02);
+    chipClatter(26, 0.5, 0.58, 0.6);
+    thump(0.62, 0.42, 100);
+    chipClatter(12, 0.3, 0.45, 1.0);
+  }
+  else if (name === "rebuy") {
+    thump(0, 0.7, 120);
+    noiseSwell(0, 0.85, 420, 2600, 0.42, "lowpass");
+    chipClatter(48, 0.85, 0.7, 0.02);
+    thump(0.6, 0.35, 105);
+  }
   else if (name === "allin") {
     /* ALL IN, unmissable: the whole stack shoved in at full volume — heavy
-       thump, long loud clatter, second cascade — under the "All in!" shout
-       from speakAllIn(). Clearly louder than any ordinary bet. */
+       thump, long loud clatter, second cascade — under the spoken
+       "All in!" announcement. This is the recipe every other action
+       now shares through tableAnnounce. */
     thump(0, 0.85, 110);
     noiseSwell(0, 0.95, 420, 2600, 0.5, "lowpass");
     noiseSwell(0.05, 0.85, 1400, 3600, 0.22, "bandpass");
@@ -916,63 +1147,201 @@ function playSfx(name) {
     chipClatter(10, 0.3, 0.4, 1.05);
   }
 }
-function sfx(name) {
-  if (!soundOn) return;
-  if (name === "allin") speakAllIn();   /* shout first, synchronously, so the
-                                           hero's own tap speaks in-gesture;
-                                           chips follow even if speech fails */
-  var ctx = ensureAudio();
-  if (!ctx) return;
-  try {
-    if (ctx.state === "running") { playSfx(name); return; }
-    /* Context still locked/suspended (e.g. an AI move before the first tap
-       finished unlocking, or iOS interrupted it): resume first, then play —
-       scheduling into a suspended context would be silent or burst later. */
-    var played = false;
-    function go() { if (!played) { played = true; try { playSfx(name); } catch (e) {} } }
-    var p = ctx.resume();
-    if (p && p.then) p.then(go, go); else go();
-    setTimeout(go, 350);   /* fallback if resume never settles */
-  } catch (e) { /* no audio */ }
+/* Announce table events on every screen (host + guests + AI moves) by
+   watching the broadcast view: every player's action in professional terms,
+   plus dealing, the streets and winning the pot. Betting actions also get
+   their chip sound; Fold / Check are voice only. */
+var prevVoiceHand = -1, prevVoicePhase = "", prevVoiceActions = null;
+var prevVoiceAllIns = null, prevVoiceBets = [], prevVoiceTurn = -1;
+var prevVoiceEliminated = [], prevVoiceRebuyUsed = [];
+var localAnnouncement = null;   /* hero's own tap already announced in-gesture */
+var HAND_NAMES_EN = {
+  "高牌": "High Card", "一对": "One Pair", "两对": "Two Pair",
+  "三条": "Three of a Kind", "顺子": "Straight", "同花": "Flush",
+  "葫芦": "Full House", "四条": "Four of a Kind", "同花顺": "Straight Flush"
+};
+function parseActionLabel(text) {
+  if (!text) return null;
+  var m = text.match(/([\d,]+)\s*$/);
+  var amount = m ? m[1] : "";
+  if (text.indexOf("ALL IN") === 0) return { key: "allin", amount: "" };
+  if (text.indexOf("Re-raise") === 0) return { key: "reraise", amount: amount };
+  if (text.indexOf("Raise") === 0) return { key: "raise", amount: amount };
+  if (text.indexOf("Bet") === 0) return { key: "bet", amount: amount };
+  if (text.indexOf("Call") === 0) return { key: "call", amount: amount };
+  if (text.indexOf("Check") === 0) return { key: "check", amount: "" };
+  if (text.indexOf("Fold") === 0) return { key: "fold", amount: "" };
+  if (text.indexOf("SB") === 0) return { key: "smallblind", amount: amount };
+  if (text.indexOf("BB") === 0) return { key: "bigblind", amount: amount };
+  if (text.indexOf("复活") === 0) return { key: "rebuy", amount: amount };
+  return null;
 }
-/* Play chip sounds on every screen (host + guests + AI moves) by watching
-   the broadcast view for new betting actions. Fold / Check stay silent. */
-var prevSndHand = -1, prevSndActions = null, prevSndAllIn = null;
-var localSfx = null;   /* hero's own tap already played this sound in-gesture */
-function actionSfx(text) {
-  if (text.indexOf("ALL IN") === 0) return "allin";
-  if (text.indexOf("Re-raise") === 0) return "reraise";
-  if (text.indexOf("Raise") === 0) return "raise";
-  if (text.indexOf("Bet") === 0) return "bet";
-  if (text.indexOf("Call") === 0) return "call";
-  return null;   /* Fold / Check / blinds / revive: no sound */
+function isChipAction(key) {
+  return key === "call" || key === "bet" || key === "raise" ||
+         key === "reraise" || key === "allin";
 }
-function detectSounds() {
-  if (!V) return;
+function joinNames(names) {
+  var chinese = names.some(function (n) { return nameLang(n) === "zh-CN"; });
+  return names.join(chinese ? "、" : ", ");
+}
+/* New betting actions since the previous view, in the order they were made
+   (starting from whoever was to act). Relay lag can coalesce several into
+   one view; the caller announces the latest, matching the interrupt rule. */
+function collectActionEvents(actions, allIns, bets, allowAllInFlip) {
+  var events = [];
+  var origin = prevVoiceTurn >= 0 ? prevVoiceTurn : V.dealer;
+  actions.forEach(function (text, i) {
+    var parsed = parseActionLabel(text);
+    var regular = parsed && ["fold", "check", "call", "bet", "raise", "reraise", "allin"].indexOf(parsed.key) >= 0;
+    var streetChanged = V.phase !== prevVoicePhase &&
+      (V.phase === "flop" || V.phase === "turn" || V.phase === "river");
+    var changed = !!text && (text !== prevVoiceActions[i] ||
+      (streetChanged && parsed && parsed.key !== "fold" && !V.seats[i].folded));
+    /* Calling the same amount twice in one street repeats the label;
+       the growing bet still gives the second Call away. */
+    var repeatedCall = regular && parsed.key === "call" && !changed &&
+      bets[i] > (prevVoiceBets[i] || 0) &&
+      V.handNo === prevVoiceHand && V.phase === prevVoicePhase;
+    var allInFlip = allIns[i] && !(prevVoiceAllIns && prevVoiceAllIns[i]);
+    var event = null;
+    if (regular && (changed || repeatedCall))
+      event = { seat: i, key: allInFlip ? "allin" : parsed.key, amount: parsed.amount };
+    else if (allowAllInFlip && allInFlip)
+      /* Belt and braces: if the ALL IN label was overwritten before we saw
+         it, the allIn flag flipping still catches the shove. */
+      event = { seat: i, key: "allin", amount: "" };
+    if (event) {
+      event.order = (i - origin + 9) % 9;
+      events.push(event);
+    }
+  });
+  events.sort(function (a, b) { return a.order - b.order; });
+  return events;
+}
+/* The latest action as a {key, parts} for tableAnnounce, or null when
+   it is the echo of the hero's own tap (already announced in-gesture
+   through the same tableAnnounce path). */
+function latestEventAnnouncement(events) {
+  if (!events.length) return null;
+  var event = events[events.length - 1];
+  if (localAnnouncement && event.seat === mySeat &&
+      event.key === localAnnouncement.key &&
+      Date.now() - localAnnouncement.at < 6000) {
+    localAnnouncement = null;
+    return null;
+  }
+  return { key: event.key,
+           parts: actionParts(V.seats[event.seat].name, event.key, event.amount) };
+}
+function startHandParts(rebuyNames, eliminatedNames, actions, allIns) {
+  var parts = [];
+  if (rebuyNames.length) parts = parts.concat(actionParts(joinNames(rebuyNames), "rebuy"));
+  if (eliminatedNames.length) parts = parts.concat(actionParts(joinNames(eliminatedNames), "eliminated"));
+  parts.push(termPart(V.handNo <= 1 ? "Shuffle up and deal." : "New hand.", 1.05));
+  if (V.level >= 7) parts.push(termPart("Ante.", 1.05));
+  var blindSeats = [];
+  [["SB", "smallblind"], ["BB", "bigblind"]].forEach(function (blind) {
+    for (var i = 0; i < actions.length; i++) {
+      if (actions[i].indexOf(blind[0]) === 0) {
+        blindSeats.push(i);
+        parts = parts.concat(actionParts(V.seats[i].name, allIns[i] ? "allin" : blind[1]));
+        break;
+      }
+    }
+  });
+  /* Anyone else already all-in got there via the ante: still a full shove. */
+  allIns.forEach(function (isAllIn, i) {
+    if (isAllIn && blindSeats.indexOf(i) < 0)
+      parts = parts.concat(actionParts(V.seats[i].name, "allin"));
+  });
+  return parts;
+}
+function winParts(winners) {
+  var live = V.seats.filter(function (s) { return s.inHand && !s.folded; }).length;
+  var properShowdown = V.board.length === 5 && live >= 2;
+  var parts = [];
+  if (properShowdown) parts.push(termPart("Showdown.", 1.0, 0.95));
+  if (winners.length === 1)
+    parts = parts.concat(actionParts(winners[0].name, "win", winners[0].won));
+  else
+    parts = parts.concat(actionParts(joinNames(winners.map(function (s) { return s.name; })), "split"));
+  if (properShowdown && winners[0].handName &&
+      winners.every(function (s) { return s.handName === winners[0].handName; }) &&
+      HAND_NAMES_EN[winners[0].handName])
+    parts.push(termPart(HAND_NAMES_EN[winners[0].handName] + "."));
+  return parts;
+}
+function detectAnnouncements() {
+  if (!V || !V.seats) return;
   var actions = V.seats.map(function (x) { return x.lastAction || ""; });
   var allIns = V.seats.map(function (x) { return !!x.allIn; });
-  function store() { prevSndHand = V.handNo; prevSndActions = actions; prevSndAllIn = allIns; }
-  if (prevSndActions === null) { store(); return; }   /* just sat down: no blast */
-  var handChanged = V.handNo !== prevSndHand;
-  actions.forEach(function (text, i) {
-    var name = null;
-    if (handChanged) {
-      /* New hand: anyone already all-in got there via a blind/ante, whose
-         label is not "ALL IN" — that shove still gets the full sound. */
-      if (allIns[i]) name = "allin";
-    } else {
-      if (text && text !== prevSndActions[i]) name = actionSfx(text);
-      /* Belt and braces: if updates coalesced (relay lag) and the ALL IN
-         label was overwritten before we saw it, the allIn flag flipping
-         still catches the shove. */
-      if (allIns[i] && !(prevSndAllIn && prevSndAllIn[i])) name = "allin";
-    }
-    if (!name) return;
-    if (localSfx && i === mySeat && name === localSfx.name &&
-        Date.now() - localSfx.at < 2500) { localSfx = null; return; }
-    sfx(name);
-  });
+  var bets = V.seats.map(function (x) { return x.bet || 0; });
+  var eliminated = V.seats.map(function (x) { return !!x.eliminated; });
+  var rebuyUsed = V.seats.map(function (x) { return !!x.rebuyUsed; });
+  function store() {
+    prevVoiceHand = V.handNo; prevVoicePhase = V.phase;
+    prevVoiceActions = actions; prevVoiceAllIns = allIns;
+    prevVoiceBets = bets; prevVoiceTurn = V.turn;
+    prevVoiceEliminated = eliminated; prevVoiceRebuyUsed = rebuyUsed;
+  }
+  if (prevVoiceActions === null) { store(); return; }   /* just sat down: no blast */
+  if (localAnnouncement && Date.now() - localAnnouncement.at >= 6000)
+    localAnnouncement = null;
+  function becameTrue(prev, now) {
+    var names = [];
+    now.forEach(function (flag, i) { if (flag && !prev[i]) names.push(V.seats[i].name); });
+    return names;
+  }
+  var handChanged = V.handNo !== prevVoiceHand;
+  /* Tournament over */
+  if (V.phase === "ended" && prevVoicePhase !== "ended") {
+    var endParts = [];
+    var outNames = becameTrue(prevVoiceEliminated, eliminated);
+    if (outNames.length) endParts = endParts.concat(actionParts(joinNames(outNames), "eliminated"));
+    if (V.champion) endParts = endParts.concat(actionParts(V.champion, "champion"));
+    else endParts.push(termPart("Tournament over."));
+    store();
+    tableAnnounce("win", endParts);
+    return;
+  }
+  /* A new hand is dealt: rebuy / eliminated, the deal, ante and blinds.
+     If relay lag already carried the first action into this view, that
+     action is the latest event and takes the announcement instead. */
+  var newHand = V.phase === "preflop" && V.board.length === 0 &&
+    (handChanged || prevVoicePhase === "waiting" ||
+     prevVoicePhase === "showdown" || prevVoicePhase === "ended");
+  if (newHand) {
+    var firstEvents = collectActionEvents(actions, allIns, bets, false);
+    var parts = startHandParts(becameTrue(prevVoiceRebuyUsed, rebuyUsed),
+                               becameTrue(prevVoiceEliminated, eliminated),
+                               actions, allIns);
+    var anyAllIn = allIns.some(function (x) { return x; });
+    store();
+    var firstAnn = latestEventAnnouncement(firstEvents);
+    if (firstAnn) tableAnnounce(firstAnn.key, firstAnn.parts);
+    /* Dealing always sounds; a blind / ante shove keeps the big sound. */
+    else tableAnnounce(anyAllIn ? "allin" : "deal", parts);
+    return;
+  }
+  var events = collectActionEvents(actions, allIns, bets, true);
+  var street = (V.phase === "flop" || V.phase === "turn" || V.phase === "river") &&
+    V.phase !== prevVoicePhase;
+  var showdown = V.phase === "showdown" && prevVoicePhase !== "showdown";
+  var winners = showdown ? V.seats.filter(function (s) { return s.won > 0; }) : [];
+  var streetParts = street ? [termPart(
+    V.phase === "flop" ? "Flop." : V.phase === "turn" ? "Turn." : "River.", 1.0, 0.95)] : null;
+  var winnerParts = winners.length ? winParts(winners) : null;
   store();
+  /* One synchronous announcement for whatever just happened: the action
+     line, the street and the winner are combined into a single utterance
+     batch instead of the street / winner lines being delayed by timers
+     (the delayed lines were the ones iOS swallowed). */
+  var evAnn = latestEventAnnouncement(events);
+  var parts = evAnn ? evAnn.parts.slice() : [];
+  var key = evAnn ? evAnn.key : null;
+  if (streetParts) { parts = parts.concat(streetParts); key = "street"; }
+  if (winnerParts) { parts = parts.concat(winnerParts); key = "win"; }
+  if (key || parts.length) tableAnnounce(key, parts);
 }
 function chipBreakdown(amount, maxChips) {
   var out = [], rest = amount;
@@ -1032,7 +1401,6 @@ var handToken = 0;
 var turnTimer = null, aiTimer = null;
 var raiseValue = 0, raiseTouchedFor = "";
 var bubbles = {};           /* seatIdx -> {text, cls, until} */
-var prevBets = [], prevHandNo = -1, prevWinnersKey = "";
 var viewReceivedAt = 0;
 var lastProgressAt = Date.now();   /* host watchdog: last time the hand flow advanced */
 function progress() { lastProgressAt = Date.now(); }
@@ -2513,10 +2881,6 @@ function makeCode() {
 }
 
 /* ---------- Rendering ---------- */
-function phaseText() {
-  var names = { waiting: "等待开局", preflop: "翻牌前", flop: "翻牌圈", turn: "转牌圈", river: "河牌圈", showdown: "摊牌", ended: "牌局结束" };
-  return "第 " + V.handNo + " 手 · " + (names[V.phase] || "");
-}
 /* which board / hole cards form each winner's best five (gold highlight) */
 function winningCards() {
   var boardIdx = {}, holeIdx = {};
@@ -2539,104 +2903,238 @@ function winningCards() {
   });
   return { board: boardIdx, hole: holeIdx };
 }
+/* ---------- Persistent table DOM ----------
+   The table is built once and then updated in place. Rebuilding seats /
+   board / hero cards with innerHTML on every state change (i.e. every time
+   the turn moved to the next player) recreated every card element, which
+   replayed the deal-in animation across the whole table, restarted every
+   action bubble, and — because the turn bar was inserted/removed — changed
+   seat heights so seats jumped. Now a turn change only toggles the turn
+   highlight on two existing seat elements; cards animate only when a slot's
+   card actually changes. */
+var seatEls = [], betEls = [], boardEls = [], heroEls = [], seatsBuiltFor = null;
+var renderLevel = -1;
+function setText(el, txt) { if (el._txt !== txt) { el._txt = txt; el._html = null; el.textContent = txt; } }
+function setHTML(el, html) { if (el._html !== html) { el._html = html; el._txt = null; el.innerHTML = html; } }
+function setVis(el, on) {
+  var v = on ? "visible" : "hidden";
+  if (el.style.visibility !== v) el.style.visibility = v;
+}
+/* kind: "empty" | "back" | "face". Cards never animate: when a slot's card
+   changes, its face is swapped in place with no transform, no class-driven
+   animation and no reflow — the card is born in its final position and
+   cannot move, replay or shimmer on later turns. Unchanged slots return
+   immediately, so a turn change touches no card element at all. */
+function updateCardSlot(el, kind, card, win) {
+  var id = kind === "face" ? "f" + card.r + "-" + card.s : kind;
+  var key = id + (win ? "w" : "");
+  if (el._slotKey === key) return;
+  el._slotKey = key; el._slotId = id;
+  el.className = "card" +
+    (kind === "empty" ? " empty" : kind === "back" ? " back" :
+      (card.s === 1 || card.s === 3) ? " red" : "") +
+    (win ? " win-card" : "");
+  el.innerHTML = kind === "face"
+    ? '<div class="corner">' + rankLabel(card.r) + "<i>" + SUITS[card.s] + "</i></div>" +
+      '<div class="pip">' + SUITS[card.s] + "</div>"
+    : "";
+}
+function buildTableDOM() {
+  if (seatsBuiltFor === mySeat && seatEls.length === 9) return;
+  seatsBuiltFor = mySeat;
+  seatEls = []; betEls = []; boardEls = []; heroEls = [];
+  var board = $("board"), i, rel;
+  board.innerHTML = "";
+  for (i = 0; i < 5; i++) {
+    var bc = document.createElement("div");
+    bc.className = "card empty";
+    bc.setAttribute("data-idx", i);
+    bc.title = "点一下放大看这张牌";
+    board.appendChild(bc); boardEls.push(bc);
+  }
+  var heroCards = $("heroCards");
+  heroCards.innerHTML = "";
+  for (i = 0; i < 2; i++) {
+    var hc = document.createElement("div");
+    hc.className = "card empty";
+    heroCards.appendChild(hc); heroEls.push(hc);
+  }
+  var seatsBox = $("seats"), betsBox = $("bets");
+  seatsBox.innerHTML = ""; betsBox.innerHTML = "";
+  for (rel = 0; rel < 9; rel++) {
+    var pos = SEAT_POS[rel];
+    var seat = document.createElement("div");
+    seat.className = "seat";
+    seat.setAttribute("data-seat", (mySeat + rel) % 9);
+    seat.style.left = pos.x + "%"; seat.style.top = pos.y + "%";
+    seat.innerHTML =
+      '<div class="bubble off"></div>' +
+      '<div class="mini-cards"><div class="card empty"></div><div class="card empty"></div></div>' +
+      '<div class="avatar-wrap"><div class="avatar"></div><div class="dealer-btn">D</div>' +
+      '<div class="rebuy-token" title="还有一次复活加筹码机会（L5 起不能再加）">复</div></div>' +
+      '<div class="nameplate"><div class="nm"></div><div class="stk num"></div></div>' +
+      '<div class="turn-bar"><i></i></div>' +
+      '<div class="seat-extra"><div class="hand-name"></div><div class="win-amt num"></div></div>';
+    seatsBox.appendChild(seat);
+    var mini = seat.querySelector(".mini-cards");
+    if (rel === 0) mini.style.display = "none";   /* hero's cards are the big ones */
+    seatEls.push({
+      root: seat,
+      bubble: seat.querySelector(".bubble"),
+      bubbleShift: pos.x <= 13 ? " shift-in-l" : pos.x >= 87 ? " shift-in-r" : "",
+      mini: mini,
+      miniCards: [mini.children[0], mini.children[1]],
+      avatar: seat.querySelector(".avatar"),
+      dealer: seat.querySelector(".dealer-btn"),
+      rebuy: seat.querySelector(".rebuy-token"),
+      nm: seat.querySelector(".nm"),
+      stk: seat.querySelector(".stk"),
+      turnFill: seat.querySelector(".turn-bar i"),
+      handName: seat.querySelector(".hand-name"),
+      winAmt: seat.querySelector(".win-amt")
+    });
+    var bet = document.createElement("div");
+    bet.className = "bet-spot off";
+    bet.style.left = "calc(" + pos.x + "% + " + pos.bx + "px)";
+    bet.style.top = "calc(" + pos.y + "% + " + pos.by + "px)";
+    bet.innerHTML = '<div class="chip-stack-wrap"></div><div class="bet-amt num"></div>';
+    betsBox.appendChild(bet);
+    betEls.push({ root: bet, stack: bet.children[0], amt: bet.children[1] });
+  }
+}
 function render() {
   if (!V) return;
-  detectSounds();
+  detectAnnouncements();
+  buildTableDOM();
   var winCards = winningCards();
   var lv = LEVELS[V.level];
-  $("levelInfo").innerHTML = "<b>L" + (V.level + 1) + "</b> " + fmt(lv.sb) + "/" + fmt(lv.bb) +
-    (V.level >= 7 ? " · ante" : "") +
-    ' · <span id="levelClock">' + clockText(levelMsLeft()) + "</span>";
-  $("potAmt").textContent = fmt(V.pot);
-  $("potChips").innerHTML = V.pot > 0
-    ? chipBreakdown(V.pot, 4).map(function (d, i) { return chipHTML(d, i * 4); }).join("")
-    : "";
-  /* board */
-  var boardHTML = "";
-  for (var i = 0; i < 5; i++) {
-    boardHTML += V.board[i]
-      ? cardHTML(V.board[i], winCards.board[i] ? "win-card" : "", 'data-idx="' + i + '" title="点一下放大看这张牌"')
-      : '<div class="card empty"></div>';
+  if (renderLevel !== V.level) {
+    renderLevel = V.level;
+    $("levelInfo").innerHTML = "<b>L" + (V.level + 1) + "</b> " + fmt(lv.sb) + "/" + fmt(lv.bb) +
+      (V.level >= 7 ? " · ante" : "") +
+      ' · <span id="levelClock">' + clockText(levelMsLeft()) + "</span>";
   }
-  $("board").innerHTML = boardHTML;
-  $("phaseLabel").textContent = phaseText();
+  setText($("potAmt"), fmt(V.pot));
+  setHTML($("potChips"), V.pot > 0
+    ? chipBreakdown(V.pot, 4).map(function (d, i) { return chipHTML(d, i * 4); }).join("")
+    : "");
+  for (var i = 0; i < 5; i++) {
+    updateCardSlot(boardEls[i], V.board[i] ? "face" : "empty", V.board[i],
+      !!winCards.board[i]);
+  }
   var banner = $("banner");
-  if (V.banner) {
-    banner.innerHTML = esc(V.banner) + (V.bannerSub ? "<small>" + esc(V.bannerSub) + "</small>" : "");
-    banner.classList.add("show");
-  } else banner.classList.remove("show");
+  var bannerKey = (V.banner || "") + "|" + (V.bannerSub || "");
+  if (banner._bannerKey !== bannerKey) {
+    banner._bannerKey = bannerKey;
+    if (V.banner) {
+      banner.innerHTML = esc(V.banner) + (V.bannerSub ? "<small>" + esc(V.bannerSub) + "</small>" : "");
+      banner.classList.add("show");
+    } else banner.classList.remove("show");
+  }
 
-  /* seats, rotated so hero is at bottom */
-  var seatsHTML = "", betsHTML = "";
+  /* seats, rotated so hero is at bottom; elements persist across renders */
   var now = Date.now();
   for (var rel = 0; rel < 9; rel++) {
     var idx = (mySeat + rel) % 9;
     var s = V.seats[idx];
-    var pos = SEAT_POS[rel];
+    var ref = seatEls[rel];
     var isHero = rel === 0;
     var cls = "seat" + (isHero ? " hero-seat" : "") +
       (V.turn === idx ? " turn" : "") +
       (s.folded && s.inHand ? " folded" : "") +
       (s.eliminated ? " eliminated" : "") +
       (s.won > 0 ? " winner" : "");
-    var mini = "";
-    if (!isHero && s.inHand && s.hole.length === 2) {
-      var revealed = s.hole[0] !== null;
-      mini = '<div class="mini-cards' + (revealed ? " revealed" : "") + '">' +
-        cardHTML(s.hole[0], winCards.hole[idx] && winCards.hole[idx][0] ? "win-card" : "") +
-        cardHTML(s.hole[1], winCards.hole[idx] && winCards.hole[idx][1] ? "win-card" : "") + "</div>";
-    }
-    var bubble = "";
-    var bubbleShift = pos.x <= 13 ? " shift-in-l" : pos.x >= 87 ? " shift-in-r" : "";
+    if (ref.root._cls !== cls) { ref.root._cls = cls; ref.root.className = cls; }
+    /* action / chat bubble: pop only when its text actually changes */
+    var bubbleText = "", bubbleCls = "";
     if (bubbles[idx] && bubbles[idx].until > now) {
-      bubble = '<div class="bubble ' + bubbles[idx].cls + bubbleShift + '">' + esc(bubbles[idx].text) + "</div>";
+      bubbleText = bubbles[idx].text; bubbleCls = bubbles[idx].cls;
     } else if (s.lastAction && V.phase !== "showdown") {
-      bubble = '<div class="bubble' + bubbleShift + '">' + esc(s.lastAction) + "</div>";
+      bubbleText = s.lastAction;
     }
-    var turnBar = V.turn === idx
-      ? '<div class="turn-bar"><i id="turnBarFill" style="width:' + turnPct() + '%"></i></div>' : "";
-    var stackText = s.eliminated ? "已出局" : s.allIn ? "ALL IN" : fmt(s.stack);
-    seatsHTML += '<div class="' + cls + '" data-seat="' + idx + '" style="left:' + pos.x + "%;top:" + pos.y + '%">' +
-      bubble + mini +
-      '<div class="avatar-wrap"><div class="avatar" style="background:linear-gradient(160deg,hsl(' + s.hue + ',55%,52%),hsl(' + s.hue + ',60%,34%))">' +
-      esc(avatarChar(s.name)) + "</div>" +
-      (V.dealer === idx && V.phase !== "waiting" ? '<div class="dealer-btn">D</div>' : "") +
-      (V.level < 4 && !s.rebuyUsed && !s.eliminated
-        ? '<div class="rebuy-token" title="还有一次复活加筹码机会（L5 起不能再加）">复</div>' : "") +
-      "</div>" +
-      '<div class="nameplate"><div class="nm">' + esc(s.name) + (isHero ? "（我）" : "") + '</div>' +
-      '<div class="stk num' + (s.allIn ? " allin" : "") + '">' + stackText + "</div></div>" +
-      turnBar +
-      (s.handName ? '<div class="hand-name">' + esc(s.handName) + "</div>" : "") +
-      (s.won > 0 ? '<div class="win-amt num">+' + fmt(s.won) + "</div>" : "") +
-      "</div>";
+    var bubbleKey = bubbleText + "|" + bubbleCls;
+    if (ref._bubbleKey !== bubbleKey) {
+      ref._bubbleKey = bubbleKey;
+      if (bubbleText) {
+        ref.bubble.textContent = bubbleText;
+        ref.bubble.className = "bubble" + ref.bubbleShift + (bubbleCls ? " " + bubbleCls : "");
+      } else {
+        ref.bubble.className = "bubble" + ref.bubbleShift + " off";
+      }
+    }
+    if (!isHero) {
+      var showMini = s.inHand && s.hole.length === 2;
+      setVis(ref.mini, showMini);
+      ref.mini.classList.toggle("revealed", !!(showMini && s.hole[0] !== null));
+      for (var k = 0; k < 2; k++) {
+        if (showMini) {
+          updateCardSlot(ref.miniCards[k], s.hole[k] ? "face" : "back", s.hole[k],
+            !!(winCards.hole[idx] && winCards.hole[idx][k]));
+        } else {
+          updateCardSlot(ref.miniCards[k], "empty", null, false);
+        }
+      }
+    }
+    setText(ref.avatar, avatarChar(s.name));
+    if (ref._hue !== s.hue) {
+      ref._hue = s.hue;
+      ref.avatar.style.background = "linear-gradient(160deg,hsl(" + s.hue + ",55%,52%),hsl(" + s.hue + ",60%,34%))";
+    }
+    setVis(ref.dealer, V.dealer === idx && V.phase !== "waiting");
+    setVis(ref.rebuy, V.level < 4 && !s.rebuyUsed && !s.eliminated);
+    setText(ref.nm, s.name + (isHero ? "（我）" : ""));
+    setText(ref.stk, s.eliminated ? "已出局" : s.allIn ? "ALL IN" : fmt(s.stack));
+    ref.stk.classList.toggle("allin", !!s.allIn);
+    if (V.turn === idx) {
+      var w = "scaleX(" + (turnPct() / 100) + ")";
+      if (ref.turnFill.style.transform !== w) ref.turnFill.style.transform = w;
+    }
+    setText(ref.handName, s.handName || "");
+    setVis(ref.handName, !!s.handName);
+    if (s.won > 0) {
+      if (ref._won !== s.won) {
+        ref._won = s.won;
+        ref.winAmt.textContent = "+" + fmt(s.won);
+        ref.winAmt.className = "win-amt num";
+      }
+      setVis(ref.winAmt, true);
+    } else {
+      ref._won = 0;
+      setVis(ref.winAmt, false);
+    }
+    var betRef = betEls[rel];
     if (s.bet > 0) {
-      betsHTML += '<div class="bet-spot" style="left:calc(' + pos.x + "% + " + pos.bx + "px);top:calc(" + pos.y + "% + " + pos.by + 'px)">' +
-        chipStackHTML(s.bet) + '<div class="bet-amt num">' + fmt(s.bet) + "</div></div>";
+      betRef.root.classList.remove("off");
+      setHTML(betRef.stack, chipStackHTML(s.bet));
+      setText(betRef.amt, fmt(s.bet));
+    } else {
+      betRef.root.classList.add("off");
     }
   }
-  $("seats").innerHTML = seatsHTML;
-  $("bets").innerHTML = betsHTML;
 
   /* hero cards */
   var me = V.seats[mySeat];
   var heroCards = $("heroCards");
   if (me.inHand && me.hole.length === 2 && me.hole[0]) {
-    heroCards.innerHTML =
-      cardHTML(me.hole[0], winCards.hole[mySeat] && winCards.hole[mySeat][0] ? "win-card" : "") +
-      cardHTML(me.hole[1], winCards.hole[mySeat] && winCards.hole[mySeat][1] ? "win-card" : "");
+    for (var h = 0; h < 2; h++) {
+      updateCardSlot(heroEls[h], "face", me.hole[h],
+        !!(winCards.hole[mySeat] && winCards.hole[mySeat][h]));
+    }
     heroCards.classList.toggle("folded", me.folded);
     heroCards.classList.remove("hidden");
-  } else { heroCards.innerHTML = ""; heroCards.classList.add("hidden"); }
+  } else {
+    updateCardSlot(heroEls[0], "empty", null, false);
+    updateCardSlot(heroEls[1], "empty", null, false);
+    heroCards.classList.add("hidden");
+  }
   var heroHand = $("heroHand");
   if (me.inHand && !me.folded && V.board.length >= 3 && me.hole[0]) {
     var sc = eval7(me.hole.concat(V.board));
-    heroHand.textContent = "当前牌型：" + (sc ? HAND_NAMES[sc[0]] : "");
+    setText(heroHand, "当前牌型：" + (sc ? HAND_NAMES[sc[0]] : ""));
     heroHand.classList.remove("hidden");
   } else heroHand.classList.add("hidden");
 
   renderActionBar(me);
-  flyChips();
 }
 function levelMsLeft() {
   if (!V) return 0;
@@ -2663,35 +3161,35 @@ function renderActionBar(me) {
   var handOver = V.phase === "showdown";
   $("btnNextHand").classList.toggle("hidden", !handOver);
   $("chatRow").classList.toggle("hidden", handOver);
-  if (handOver) $("btnNextHand").textContent = "下一手 Next Hand（" + Math.ceil(nextHandMsLeft() / 1000) + "）";
+  if (handOver) setText($("btnNextHand"), "下一手 Next Hand（" + Math.ceil(nextHandMsLeft() / 1000) + "）");
   var status = $("statusLine");
   if (V.phase === "ended") {
-    status.innerHTML = V.champion ? "<b>" + esc(V.champion) + "</b> 赢下全场" : "牌局结束";
+    setHTML(status, (V.champion ? "<b>" + esc(V.champion) + "</b> 赢下全场" : "牌局结束") +
+      (role !== "host" ? "，等房主重新开桌" : ""));
     $("btnRestart").classList.toggle("hidden", role !== "host");
-    if (role !== "host") status.innerHTML += "，等房主重新开桌";
   } else if (handOver) {
-    status.innerHTML = "本手结束 · 下一手 <b id=\"nextHandClock\">" + Math.ceil(nextHandMsLeft() / 1000) + "</b> 秒后开始";
+    setHTML(status, "本手结束 · 下一手 <b id=\"nextHandClock\">" + Math.ceil(nextHandMsLeft() / 1000) + "</b> 秒后开始");
   } else if (myTurn) {
     var toCall = V.currentBet - me.bet;
-    status.innerHTML = "轮到你行动" + (toCall > 0 ? "，需 Call 跟注 <b>" + fmt(Math.min(toCall, me.stack)) + "</b>" : "");
+    setHTML(status, "轮到你行动" + (toCall > 0 ? "，需 Call 跟注 <b>" + fmt(Math.min(toCall, me.stack)) + "</b>" : ""));
     setupRaise(me);
     var callAllIn = toCall > 0 && toCall >= me.stack;
     $("btnCall").classList.toggle("allin-btn", callAllIn);
-    $("btnCall").innerHTML = toCall > 0
+    setHTML($("btnCall"), toCall > 0
       ? (callAllIn ? "ALL IN<small>CALL 跟注 · " + fmt(me.stack) + "</small>"
                    : "跟注<small>CALL · " + fmt(toCall) + "</small>")
-      : "过牌<small>CHECK</small>";
+      : "过牌<small>CHECK</small>");
     $("btnFold").style.visibility = toCall > 0 ? "visible" : "hidden";
   } else if (me.eliminated) {
-    status.textContent = "你已出局" + (V.level >= 4 ? "（L5 起不能再加筹码）" : "（复活机会已用完）") + "，可以观战到最后";
+    setText(status, "你已出局" + (V.level >= 4 ? "（L5 起不能再加筹码）" : "（复活机会已用完）") + "，可以观战到最后");
   } else if (me.inHand && me.folded) {
-    status.textContent = "你已 Fold 弃牌，等下一手";
+    setText(status, "你已 Fold 弃牌，等下一手");
   } else if (me.allIn) {
-    status.textContent = "你已 ALL IN，等摊牌";
+    setText(status, "你已 ALL IN，等摊牌");
   } else if (V.turn >= 0) {
-    status.innerHTML = "等待 <b>" + esc(V.seats[V.turn].name) + "</b> 行动…";
+    setHTML(status, "等待 <b>" + esc(V.seats[V.turn].name) + "</b> 行动…");
   } else {
-    status.textContent = "发牌中…";
+    setText(status, "发牌中…");
   }
   if (V.phase !== "ended") $("btnRestart").classList.add("hidden");
 }
@@ -2699,80 +3197,40 @@ function setupRaise(me) {
   var minTo = Math.min(V.currentBet + V.minRaise, me.bet + me.stack);
   var maxTo = me.bet + me.stack;
   var canRaise = maxTo > V.currentBet;
-  $("raiseRow").style.display = canRaise ? "flex" : "none";
-  $("btnRaise").style.display = canRaise ? "" : "none";
+  /* visibility, not display: hiding the raise row must not move the buttons */
+  setVis($("raiseRow"), canRaise);
+  setVis($("btnRaise"), canRaise);
   if (!canRaise) return;
   var key = V.handNo + "-" + V.phase + "-" + V.currentBet;
   if (raiseTouchedFor !== key) { raiseValue = minTo; raiseTouchedFor = key; }
   raiseValue = Math.max(minTo, Math.min(maxTo, raiseValue));
   var slider = $("raiseSlider");
-  slider.min = minTo; slider.max = maxTo; slider.step = 100; slider.value = raiseValue;
-  $("raiseAmt").textContent = fmt(raiseValue);
+  if (+slider.min !== minTo) slider.min = minTo;
+  if (+slider.max !== maxTo) slider.max = maxTo;
+  slider.step = 100;
+  if (+slider.value !== raiseValue) slider.value = raiseValue;
+  setText($("raiseAmt"), fmt(raiseValue));
   var raiseAllIn = raiseValue >= maxTo;
   $("btnRaise").classList.toggle("allin-btn", raiseAllIn);
-  $("btnRaise").innerHTML = raiseAllIn ? "ALL IN<small>" + fmt(raiseValue) + "</small>"
+  setHTML($("btnRaise"), raiseAllIn ? "ALL IN<small>" + fmt(raiseValue) + "</small>"
     : V.currentBet === 0 ? "下注<small>BET · " + fmt(raiseValue) + "</small>"
     : (V.raiseCount >= 1 ? "再加注<small>RE-RAISE · " + fmt(raiseValue) + "</small>"
-                         : "加注<small>RAISE · " + fmt(raiseValue) + "</small>");
+                         : "加注<small>RAISE · " + fmt(raiseValue) + "</small>"));
 }
-/* chip fly animation when a bet grows / pot pays out */
-function flyChips() {
-  var wrap = $("tableWrap");
-  if (V.handNo !== prevHandNo) { prevBets = V.seats.map(function () { return 0; }); prevHandNo = V.handNo; }
-  V.seats.forEach(function (s, idx) {
-    if (s.bet > (prevBets[idx] || 0)) spawnFly(idx, true);
-    prevBets[idx] = s.bet;
-  });
-  var wkey = V.handNo + ":" + V.seats.map(function (s) { return s.won; }).join(",");
-  if (wkey !== prevWinnersKey) {
-    if (prevWinnersKey && V.phase === "showdown") {
-      V.seats.forEach(function (s, idx) { if (s.won > 0) spawnFly(idx, false); });
-    }
-    prevWinnersKey = wkey;
-  }
-  function spawnFly(idx, toPot) {
-    var rel = (idx - mySeat + 9) % 9;
-    var pos = SEAT_POS[rel];
-    var w = wrap.clientWidth, h = wrap.clientHeight;
-    var sx = pos.x / 100 * w, sy = pos.y / 100 * h;
-    var cx = w / 2, cy = h * 0.36;
-    var from = toPot ? [sx, sy] : [cx, cy];
-    var to = toPot ? [cx, cy] : [sx, sy];
-    for (var i = 0; i < 3; i++) {
-      var el = document.createElement("div");
-      var denom = CHIP_DENOMS[Math.min(CHIP_DENOMS.length - 1, 3 + i)];
-      el.className = "chip fly-chip c" + denom;
-      el.innerHTML = "<span>" + (denom >= 10000 ? denom / 1000 + "k" : denom) + "</span>";
-      el.style.left = from[0] + "px"; el.style.top = from[1] + "px";
-      $("fx").appendChild(el);
-      var dx = to[0] - from[0] + (Math.random() - 0.5) * 26;
-      var dy = to[1] - from[1] + (Math.random() - 0.5) * 18;
-      if (el.animate) {
-        el.animate([
-          { transform: "translate(0,0) scale(.8)", opacity: 1 },
-          { transform: "translate(" + dx * 0.55 + "px," + (dy * 0.55 - 34) + "px) scale(1)", opacity: 1, offset: 0.6 },
-          { transform: "translate(" + dx + "px," + dy + "px) scale(.85)", opacity: 0.15 }
-        ], { duration: 560 + i * 90, delay: i * 70, easing: "cubic-bezier(.25,.8,.35,1)", fill: "forwards" });
-      }
-      (function (node) { setTimeout(function () { node.remove(); }, 1100); })(el);
-    }
-  }
-}
-
 /* timers for clocks */
 setInterval(function () {
   if (!V || $("game").classList.contains("hidden")) return;
   var lc = $("levelClock");
-  if (lc) lc.textContent = clockText(levelMsLeft());
-  var fill = $("turnBarFill");
-  if (fill) fill.style.width = turnPct() + "%";
+  if (lc) setText(lc, clockText(levelMsLeft()));
+  var fill = document.querySelector(".seat.turn .turn-bar i");
+  if (fill) fill.style.transform = "scaleX(" + (turnPct() / 100) + ")";
   if (V.phase === "showdown") {
     var secs = Math.ceil(nextHandMsLeft() / 1000);
     var nhc = $("nextHandClock");
-    if (nhc) nhc.textContent = secs;
+    if (nhc) setText(nhc, String(secs));
     var bnh = $("btnNextHand");
     if (bnh && !bnh.classList.contains("hidden"))
-      bnh.textContent = "下一手 Next Hand（" + secs + "）";
+      setText(bnh, "下一手 Next Hand（" + secs + "）");
   }
   /* host: level up */
   if (role === "host" && S && Date.now() >= S.levelEndsAt) {
@@ -2815,25 +3273,36 @@ function doAction(type, amount) {
   if (role === "host") applyAction(mySeat, type, amount);
   else guestSend({ type: "action", action: type, amount: amount });
 }
-/* Hero's own betting tap plays its chip sound right inside the click
-   gesture — that is what guarantees iOS lets it through — and detectSounds
-   then skips the echo when the broadcast view comes back. */
-function heroChipSfx(name) {
+/* Hero's own action is announced (and its chips played) right inside the
+   click gesture — that is what guarantees iOS lets it through — and
+   detectAnnouncements then skips the echo when the broadcast view returns. */
+function heroAction(key, amount) {
   unlockAudio();
-  localSfx = { name: name, at: Date.now() };
-  sfx(name);
+  localAnnouncement = { key: key, at: Date.now() };
+  /* Same tableAnnounce path as every AI / friend action and ALL IN:
+     sound + voice synchronously inside the tap gesture. */
+  tableAnnounce(key, actionParts(V.seats[mySeat].name, key, amount));
 }
-$("btnFold").addEventListener("click", function () { doAction("fold", 0); });   /* Fold: silent */
+$("btnFold").addEventListener("click", function () {
+  if (!V) return;
+  var me = V.seats[mySeat];
+  heroAction(V.currentBet - me.bet > 0 ? "fold" : "check", 0);
+  doAction("fold", 0);
+});
 $("btnCall").addEventListener("click", function () {
+  if (!V) return;
   var me = V.seats[mySeat];
   var toCall = V.currentBet - me.bet;
-  if (toCall > 0) heroChipSfx(toCall >= me.stack ? "allin" : "call");
-  doAction(toCall > 0 ? "call" : "check", 0);   /* Check: silent */
+  heroAction(toCall > 0 ? (toCall >= me.stack ? "allin" : "call") : "check",
+             toCall > 0 ? toCall : 0);
+  doAction(toCall > 0 ? "call" : "check", 0);
 });
 $("btnRaise").addEventListener("click", function () {
+  if (!V) return;
   var me = V.seats[mySeat];
-  heroChipSfx(raiseValue >= me.bet + me.stack ? "allin"
-    : V.currentBet === 0 ? "bet" : V.raiseCount >= 1 ? "reraise" : "raise");
+  heroAction(raiseValue >= me.bet + me.stack ? "allin"
+    : V.currentBet === 0 ? "bet" : V.raiseCount >= 1 ? "reraise" : "raise",
+    raiseValue);
   doAction("raise", raiseValue);
 });
 $("btnNextHand").addEventListener("click", function () {
@@ -2884,13 +3353,30 @@ $("modalWrap").addEventListener("click", function (e) { if (e.target === $("moda
 $("btnSound").addEventListener("click", function () {
   soundOn = !soundOn;
   $("btnSound").textContent = soundOn ? "🔊" : "🔇";
-  if (masterGain) masterGain.gain.value = soundOn ? 1.0 : 0;   /* mute cuts even a playing ALL IN */
-  if (soundOn) { unlockAudio(); sfx("call"); }   /* chip clatter confirms sound is back on */
+  if (masterGain) masterGain.gain.value = soundOn ? 1.3 : 0;   /* mute cuts even a playing ALL IN */
+  if (soundOn) {
+    /* Chips + a spoken line confirm both sound paths are back on. */
+    unlockAudio();
+    tableAnnounce("call", [termPart("Sound on.", 1.02)]);
+  }
   else {
-    try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
+    stopAnnouncements();   /* voice and any delayed line stop with the chips */
     try { if (silentEl) silentEl.pause(); } catch (e) {}
   }
 });
+function testSound() {
+  soundOn = true;
+  $("btnSound").textContent = "🔊";
+  if (masterGain) masterGain.gain.value = 1.3;
+  unlockAudio({ type: "click" });
+  tableAnnounce("call", [{ text: "声音测试，Call 跟注。", lang: "zh-CN", rate: 1.0, pitch: 1 }]);
+  setTimeout(function () {
+    var st = audioCtx ? audioCtx.state : "无音频";
+    toast("声音测试中（音频状态：" + st + "）。听不到请关掉手机静音键、调大音量再点一次", 4200);
+  }, 500);
+}
+$("btnTestSound").addEventListener("click", testSound);
+$("btnTestSound2").addEventListener("click", testSound);
 $("roomChip").addEventListener("click", function () {
   if (!roomCode) return;
   var text = "房间号 " + roomCode + "，密钥 " + roomKey;
@@ -2975,6 +3461,7 @@ $("confirmWrap").addEventListener("click", function (e) {
   if (e.target === $("confirmWrap")) $("confirmWrap").classList.add("hidden");
 });
 function leaveCleanup() {
+  stopAnnouncements();
   try {
     if (role === "guest") guestSend({ type: "leave" });
     else if (role === "host" && net) netPublish(net.prefix + "all", { type: "hostGone", explicit: true });
@@ -3016,7 +3503,21 @@ $("btnRestart").addEventListener("click", function () {
 $("nameInput").addEventListener("keydown", function (e) { if (e.key === "Enter") $("btnCreate").click(); });
 $("codeInput").addEventListener("keydown", function (e) { if (e.key === "Enter") $("btnJoin").click(); });
 $("keyInput").addEventListener("keydown", function (e) { if (e.key === "Enter") $("btnJoin").click(); });
-window.addEventListener("resize", function () { if (V) render(); });
+/* Lock the layout height on phones: the browser toolbar showing/hiding
+   changes the viewport height, and a height-following table rescales —
+   every seat and card moves, which reads as the whole table shaking.
+   Adopt the smallest height seen (toolbar visible); ignore growth from
+   the toolbar hiding. Only a width change (rotation) re-locks. */
+var lockedW = 0, lockedH = 0;
+function lockHeight() {
+  if (window.innerWidth > 820) { document.body.style.height = ""; lockedW = 0; lockedH = 0; return; }
+  if (window.innerWidth !== lockedW) { lockedW = window.innerWidth; lockedH = window.innerHeight; }
+  else if (window.innerHeight < lockedH) lockedH = window.innerHeight;
+  document.body.style.height = lockedH + "px";
+}
+lockHeight();
+window.addEventListener("resize", function () { lockHeight(); if (V) render(); });
+window.addEventListener("orientationchange", function () { lockedW = 0; setTimeout(lockHeight, 60); });
 </script>
 </body>
 </html>
