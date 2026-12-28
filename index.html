@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- 德州扑克九人桌 v21 · 2026-12-28 -->
+<!-- 德州扑克九人桌 v22 · 2026-12-28 -->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
@@ -263,6 +263,25 @@
      sparks are small/transient so the champion name and ranking stay
      readable while they fall over the modal. */
   #fireworks { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 60; pointer-events: none; }
+  /* Champion moment: a full-screen gold banner under the fireworks canvas
+     (z 55 < 60) but above the leaderboard/toast, so the win reads even on a
+     bright phone screen where sparks alone are easy to miss. It never takes
+     taps: 关闭 / 再开一局 underneath stay tappable. */
+  #championFx {
+    position: fixed; inset: 0; z-index: 55; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 24px;
+    background: radial-gradient(90% 70% at 50% 42%, rgba(20,14,2,.46), rgba(3,8,5,.72) 78%);
+  }
+  #championFx .trophy { font-size: 76px; line-height: 1.1; filter: drop-shadow(0 10px 26px rgba(0,0,0,.65)); }
+  #championFx .champ-label { margin-top: 6px; font-size: 19px; font-weight: 800; letter-spacing: 10px; color: #ffe9b0; text-shadow: 0 2px 12px rgba(0,0,0,.8); }
+  #championFx .champ-name {
+    margin-top: 8px; max-width: 92vw; font-size: 52px; font-weight: 900; letter-spacing: 3px; color: #fff3cf;
+    text-shadow: 0 0 26px rgba(242,212,136,.85), 0 4px 18px rgba(0,0,0,.85); overflow-wrap: anywhere;
+  }
+  #championFx .champ-sub { margin-top: 12px; font-size: 16px; font-weight: 700; letter-spacing: 2px; color: #f0e3bc; text-shadow: 0 2px 10px rgba(0,0,0,.85); }
+  #championFx.show .trophy, #championFx.show .champ-name { animation: champPop .55s ease-out; }
+  @keyframes champPop { from { transform: scale(.72); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   .chip-stack .chip { left: 1px; }
 
   /* ---------- Seats ---------- */
@@ -298,6 +317,49 @@
      which read as the entire screen shimmering while someone was to act. */
   .seat.turn .avatar { border-color: #f2d488; box-shadow: 0 0 0 3.5px rgba(242,212,136,.85); }
   .seat.winner .avatar { border-color: #ffe9b0; box-shadow: 0 0 0 4px rgba(255,233,176,.75); }
+  /* Champion seat: the winner THEMSELVES gets the theme, not just background
+     fireworks — crown over the avatar, thick gold frame + glow, gold
+     nameplate with a big name, and a 冠军 ribbon badge. Everything is
+     absolutely positioned or paint-only, so the seat never changes size or
+     jumps; the glow is static (only the little crown bobs). It stays on for
+     as long as phase is "ended", on host, guest and spectator screens alike,
+     because every client renders it from the same view. */
+  .seat.champion { z-index: 9; opacity: 1 !important; }
+  .seat .crown {
+    position: absolute; left: 50%; top: -30px; z-index: 4; font-size: 34px; line-height: 1;
+    transform: translateX(-50%) rotate(-8deg); pointer-events: none;
+    filter: drop-shadow(0 4px 8px rgba(0,0,0,.65));
+    visibility: hidden;
+  }
+  .seat.champion .crown { visibility: visible; animation: crownBob 1.6s ease-in-out infinite; }
+  @keyframes crownBob {
+    0%, 100% { transform: translateX(-50%) translateY(0) rotate(-8deg); }
+    50% { transform: translateX(-50%) translateY(-4px) rotate(-4deg); }
+  }
+  .seat.champion .avatar {
+    border: 3.5px solid #ffd968; transform: scale(1.16);
+    box-shadow: 0 0 0 3px rgba(122,84,10,.9), 0 0 0 6px rgba(255,217,104,.85),
+      0 0 26px 8px rgba(255,201,60,.75), 0 8px 18px rgba(0,0,0,.55);
+  }
+  .seat .champ-badge {
+    position: absolute; left: 50%; bottom: -13px; z-index: 5; transform: translateX(-50%);
+    padding: 2px 10px; border-radius: 999px; white-space: nowrap; pointer-events: none;
+    font-size: 12.5px; font-weight: 900; letter-spacing: 2px; color: #4a2f02;
+    background: linear-gradient(180deg, #ffe9a8, #f2c94c 55%, #d8a41e);
+    border: 1px solid rgba(122,84,10,.75);
+    box-shadow: 0 4px 12px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.8);
+    visibility: hidden;
+  }
+  .seat.champion .champ-badge { visibility: visible; }
+  .seat.champion .nameplate {
+    margin-top: 12px; width: 92px; padding: 3px 6px 4px;
+    background: linear-gradient(180deg, #ffe9a8, #f2c94c 60%, #d8a41e);
+    border: 1.5px solid #fff3cf;
+    box-shadow: 0 0 18px rgba(255,201,60,.8), 0 6px 14px rgba(0,0,0,.5);
+  }
+  .seat.champion.hero-seat .nameplate { width: 118px; }
+  .seat.champion .nameplate .nm { font-size: 15px; font-weight: 900; color: #4a2f02; }
+  .seat.champion .nameplate .stk { font-size: 12.5px; font-weight: 900; color: #6b4503; }
   .seat.folded { opacity: .45; }   /* opacity only: a filter repaints the seat incl. its cards */
   .seat.eliminated { opacity: .38; }
   .dealer-btn {
@@ -623,7 +685,7 @@
 <div id="lobby">
   <div class="lobby-suits">♠ ♥ ♣ ♦</div>
   <h1>德州扑克</h1>
-  <div class="lobby-sub">九 人 桌 · <b>娱乐竞技，禁止赌博</b> · v21</div>
+  <div class="lobby-sub">九 人 桌 · <b>娱乐竞技，禁止赌博</b> · v22</div>
 
   <div class="panel">
     <label for="nameInput">你的名字（牌桌上显示这个名字）</label>
@@ -652,6 +714,7 @@
     <button class="btn-ghost hidden" id="btnRetryJoin">重新连接</button>
     <button class="btn-ghost btn-test" id="btnTutorial">📖 新手教程 / 规则说明</button>
     <button class="btn-ghost btn-test" id="btnTestSound">🔊 测试声音（筹码声 + 语音）</button>
+    <button class="btn-ghost btn-test" id="btnTestFireworks">🎆 测试烟花（冠军特效预览）</button>
     <label class="join-label">好友开好桌后，把房间号和房间密钥告诉你，两个都输入即可加入，不用注册登录。手机卡住、刷新、断网后重新打开链接，会自动回到原来的座位，筹码保留；也可以用原来的昵称+房间号+密钥重新加入。</label>
   </div>
 
@@ -737,6 +800,7 @@
     <table class="blind-table" id="modalBlinds"></table>
     <p style="text-align:center;color:#e8c877;letter-spacing:3px;font-weight:700;">娱乐竞技，禁止赌博</p>
     <button class="btn-ghost btn-test" id="btnTestSound2">🔊 测试声音（筹码声 + 语音）</button>
+    <button class="btn-ghost btn-test" id="btnTestFireworks2">🎆 测试烟花（冠军特效预览）</button>
     <button class="btn-gold" id="btnCloseModal">知道了</button>
   </div>
 </div>
@@ -756,6 +820,7 @@
     <div id="leaderboard"></div>
     <h3>手牌记录</h3>
     <div id="handList"></div>
+    <button class="btn-ghost btn-test" id="btnReplayFireworks" style="margin:4px 0 12px;">🎆 再放一次烟花</button>
     <div class="confirm-row">
       <button id="btnCloseHistory">关闭</button>
       <button id="btnHistoryRestart" class="hidden">再开一局</button>
@@ -800,6 +865,12 @@
   <div id="cardZoomCard"></div>
   <div id="cardZoomLabel"></div>
   <div class="zoom-hint">点任意处关闭</div>
+</div>
+<div id="championFx" class="hidden" aria-hidden="true">
+  <div class="trophy">🏆</div>
+  <div class="champ-label">冠 军</div>
+  <div class="champ-name" id="championFxName"></div>
+  <div class="champ-sub" id="championFxSub">赢下全场</div>
 </div>
 <canvas id="fireworks" class="hidden"></canvas>
 <div id="toast"></div>
@@ -1784,13 +1855,25 @@ function newGame(hostName, pace) {
     pace: pace.id, paceMins: pace.mins, hostSeat: 0, ledger: {}, banned: {},
     theme: selectedTheme.id,
     levelEndsAt: Date.now() + pace.mins * 60000,
-    handNo: 0, banner: "", bannerSub: "", deck: [], turnEndsAt: 0, champion: "",
+    handNo: 0, banner: "", bannerSub: "", deck: [], turnEndsAt: 0, champion: "", championSeat: -1,
     raiseCount: 0, nextHandAt: 0
   };
 }
 function level() { return LEVELS[S.level]; }
 function paceMins() { return (S && S.paceMins) || LEVELS[S.level].mins; }
 function activeSeats() { return S.seats.filter(function (s) { return !s.eliminated && s.stack > 0; }); }
+/* After a hand, who is still in the tournament at the next startHand?
+   A busted seat with its one revive left (before L5) comes back, so it
+   still counts; anyone else at 0 is out. <=1 means the next startHand
+   crowns the champion, so the showdown display can be cut short and the
+   fireworks start while everyone is still watching the final hand. */
+function championImminent() {
+  if (!S) return false;
+  var aliveNext = S.seats.filter(function (s) {
+    return !s.eliminated && (s.stack > 0 || (S.level < 4 && !s.rebuyUsed && !seatOffline(s)));
+  });
+  return aliveNext.length <= 1;
+}
 function inHandSeats() { return S.seats.filter(function (s) { return s.inHand && !s.folded; }); }
 
 function schedule(fn, ms) {
@@ -1834,6 +1917,7 @@ function startHand() {
   if (alive.length < 2) {
     S.phase = "ended"; S.turn = -1;
     S.champion = alive.length ? alive[0].name : "";
+    S.championSeat = alive.length ? S.seats.indexOf(alive[0]) : -1;
     S.banner = alive.length ? "🏆 " + alive[0].name + " 赢下全场" : "牌局结束";
     S.bannerSub = "筹码已分出胜负";
     broadcast(); return;
@@ -1849,7 +1933,7 @@ function startHand() {
   /* rotate dealer to next active seat */
   do { S.dealer = (S.dealer + 1) % 9; } while (S.seats[S.dealer].eliminated || S.seats[S.dealer].stack <= 0 || S.seats[S.dealer].sittingOut);
   S.handNo++;
-  S.board = []; S.pot = 0; S.currentBet = 0; S.banner = ""; S.bannerSub = ""; S.champion = "";
+  S.board = []; S.pot = 0; S.currentBet = 0; S.banner = ""; S.bannerSub = ""; S.champion = ""; S.championSeat = -1;
   S.raiseCount = 0; S.nextHandAt = 0;
   S.deck = makeDeck();
   S.seats.forEach(function (s) {
@@ -2009,10 +2093,12 @@ function endHandByFold() {
     maybeAiChat(winner);
   }
   S.pot = 0;
-  S.nextHandAt = Date.now() + 10000;
+  var endDelay = championImminent() ? 4500 : 10000;
+  if (endDelay < 10000) S.bannerSub = (S.bannerSub ? S.bannerSub + " · " : "") + "冠军即将诞生";
+  S.nextHandAt = Date.now() + endDelay;
   recordHand();
   broadcast();
-  schedule(startHand, 10000);
+  schedule(startHand, endDelay);
 }
 function showdown() {
   progress();
@@ -2044,10 +2130,14 @@ function showdown() {
     S.bannerSub = bestLive ? "最大牌型：" + bestLive.handName : "";
   }
   S.pot = 0;
-  S.nextHandAt = Date.now() + 10000;   /* winner's cards stay up 10s (or tap 下一手) */
+  /* Winner's cards stay up 10s (or tap 下一手); the final hand only 4.5s,
+     then startHand crowns the champion and the fireworks go up. */
+  var endDelay = championImminent() ? 4500 : 10000;
+  if (endDelay < 10000) S.bannerSub = (S.bannerSub ? S.bannerSub + " · " : "") + "冠军即将诞生";
+  S.nextHandAt = Date.now() + endDelay;
   recordHand();
   broadcast();
-  schedule(startHand, 10000);
+  schedule(startHand, endDelay);
 }
 function recordHand() {
   if (!S || handHistory.some(function (h) { return h.handNo === S.handNo; })) return;
@@ -2542,6 +2632,7 @@ function buildView(forSeat) {
     levelMsLeft: Math.max(0, S.levelEndsAt - Date.now()),
     turnMsLeft: S.turn >= 0 ? Math.max(0, S.turnEndsAt - Date.now()) : 0,
     handNo: S.handNo, banner: S.banner, bannerSub: S.bannerSub, champion: S.champion,
+    championSeat: typeof S.championSeat === "number" ? S.championSeat : -1,
     raiseCount: S.raiseCount, nextHandMsLeft: S.nextHandAt ? Math.max(0, S.nextHandAt - Date.now()) : 0,
     yourSeat: forSeat
   };
@@ -3480,6 +3571,7 @@ function guestOnWelcome(seat, view, via, resumed) {
   stopJoinRepeat();
   mySeat = seat; V = view; viewReceivedAt = Date.now(); hostSeenAt = Date.now();
   saveGuestSession();
+  stopFireworks();   /* lobby preview ends here; render() re-fires if already ended */
   enterGame();
   updateRoomChip();
   render();
@@ -3866,8 +3958,9 @@ function buildTableDOM() {
     seat.innerHTML =
       '<div class="bubble off"></div>' +
       '<div class="mini-cards"><div class="card empty"></div><div class="card empty"></div></div>' +
-      '<div class="avatar-wrap"><div class="avatar"></div><div class="dealer-btn">D</div>' +
-      '<div class="rebuy-token" title="还有一次复活加筹码机会（L5 起不能再加）">复</div></div>' +
+      '<div class="avatar-wrap"><div class="crown">👑</div><div class="avatar"></div><div class="dealer-btn">D</div>' +
+      '<div class="rebuy-token" title="还有一次复活加筹码机会（L5 起不能再加）">复</div>' +
+      '<div class="champ-badge">🏆 冠军</div></div>' +
       '<div class="nameplate"><div class="nm"></div><div class="stk num"></div></div>' +
       '<div class="turn-bar"><i></i></div>' +
       '<div class="seat-extra"><div class="hand-name"></div><div class="win-amt num"></div></div>';
@@ -3906,6 +3999,7 @@ function buildTableDOM() {
 }
 function render() {
   if (!V) return;
+  maybeCelebrateEnded();
   applyTheme(V.theme);
   detectAnnouncements();
   buildTableDOM();
@@ -3948,12 +4042,20 @@ function render() {
     var s = V.seats[idx];
     var ref = seatEls[rel];
     var isHero = rel === 0 && mySeat >= 0;
+    /* Champion seat effect on EVERY screen: derived from the shared view
+       (championSeat, name as fallback for an older host), plus a timed
+       preview seat for the 测试烟花 button on the table. */
+    var isChampion = (V.phase === "ended" &&
+        (V.championSeat === idx ||
+         ((V.championSeat == null || V.championSeat < 0) && !!V.champion && s.name === V.champion))) ||
+      (fwPreviewSeat === idx && Date.now() < fwPreviewUntil);
     var cls = "seat" + (isHero ? " hero-seat" : "") + (rel === 4 || rel === 5 ? " top-seat" : "") +
       (V.turn === idx ? " turn" : "") +
-      (s.folded && s.inHand ? " folded" : "") +
-      (s.eliminated ? " eliminated" : "") +
+      (s.folded && s.inHand && !isChampion ? " folded" : "") +
+      (s.eliminated && !isChampion ? " eliminated" : "") +
       (s.offline ? " offline" : "") +
-      (s.won > 0 ? " winner" : "");
+      (s.won > 0 ? " winner" : "") +
+      (isChampion ? " champion" : "");
     if (ref.root._cls !== cls) { ref.root._cls = cls; ref.root.className = cls; }
     /* action / chat bubble: pop only when its text actually changes */
     var bubbleText = "", bubbleCls = "";
@@ -3990,12 +4092,13 @@ function render() {
       ref._hue = s.hue;
       ref.avatar.style.background = "linear-gradient(160deg,hsl(" + s.hue + ",55%,52%),hsl(" + s.hue + ",60%,34%))";
     }
-    setVis(ref.dealer, V.dealer === idx && V.phase !== "waiting");
-    setVis(ref.rebuy, V.level < 4 && !s.rebuyUsed && !s.eliminated);
-    setText(ref.nm, s.name + (isHero ? "（我）" : ""));
-    var seatLabel = s.name + (isHero ? "（我）" : "") + "的座位，筹码 " + fmt(s.stack);
+    setVis(ref.dealer, V.dealer === idx && V.phase !== "waiting" && !isChampion);
+    setVis(ref.rebuy, V.level < 4 && !s.rebuyUsed && !s.eliminated && !isChampion);
+    setText(ref.nm, (isChampion ? "👑 " : "") + s.name + (isHero ? "（我）" : ""));
+    var seatLabel = s.name + (isHero ? "（我）" : "") + (isChampion ? "，冠军" : "") + "的座位，筹码 " + fmt(s.stack);
     if (ref._seatLabel !== seatLabel) { ref._seatLabel = seatLabel; ref.root.setAttribute("aria-label", seatLabel); }
-    setText(ref.stk, s.eliminated ? "已出局" : s.offline ? "断线 " + clockText(s.offlineMsLeft || 0) : s.allIn ? "ALL IN" : fmt(s.stack));
+    setText(ref.stk, isChampion ? "🏆 冠军 · " + fmt(s.stack)
+      : s.eliminated ? "已出局" : s.offline ? "断线 " + clockText(s.offlineMsLeft || 0) : s.allIn ? "ALL IN" : fmt(s.stack));
     ref.stk.title = s.offline ? "座位保留中，筹码 " + fmt(s.stack) : "";
     ref.stk.classList.toggle("allin", !!s.allIn);
     ref.stk.classList.toggle("offline", !!s.offline);
@@ -4049,15 +4152,6 @@ function render() {
   } else heroHand.classList.add("hidden");
 
   renderActionBar(me);
-  /* Champion celebration runs on EVERY client (host, guests, spectators):
-     render() is the common path for the host's own broadcast and for each
-     guest applying a received state, so phase "ended" starts the fireworks
-     on all screens at once, not just the host's. */
-  if (V.phase === "ended" && !endedShown) { endedShown = true; openHistory(true); }
-  if (V.phase !== "ended") {
-    endedShown = false;
-    if (fwTimer) stopFireworks();   /* host restarted / granted chips: celebration is over */
-  }
 }
 function levelMsLeft() {
   if (!V) return 0;
@@ -4155,6 +4249,12 @@ function setupRaise(me) {
 /* timers for clocks */
 setInterval(function () {
   if (!V || $("game").classList.contains("hidden")) return;
+  maybeCelebrateEnded();
+  if (role === "host" && S && S.phase === "ended" &&
+      Date.now() - lastEndedBroadcastAt > 6000) {
+    lastEndedBroadcastAt = Date.now();
+    broadcast();
+  }
   var lc = $("levelClock");
   if (lc) setText(lc, clockText(levelMsLeft()));
   var fill = document.querySelector(".seat.turn .turn-bar i");
@@ -4357,6 +4457,9 @@ function testSound() {
 }
 $("btnTestSound").addEventListener("click", testSound);
 $("btnTestSound2").addEventListener("click", testSound);
+$("btnTestFireworks").addEventListener("click", testFireworks);
+$("btnTestFireworks2").addEventListener("click", testFireworks);
+$("btnReplayFireworks").addEventListener("click", testFireworks);
 $("roomChip").addEventListener("click", function () {
   if (!roomCode) return;
   var text = "房间号 " + roomCode + "，密钥 " + roomKey;
@@ -4395,6 +4498,7 @@ $("btnCreate").addEventListener("click", function () {
   roomHash = "";
   deriveRoomMacKey(roomCode, roomKey);
   handHistory = []; playerStats = {}; endedShown = false;
+  stopFireworks();
   S = newGame(name, selectedPace);
   enterGame();
   updateRoomChip();
@@ -4491,25 +4595,92 @@ function renderHistory() {
     }).join("");
   }
 }
+/* Champion celebration, shared by host / guests / spectators and by the
+   测试烟花 preview buttons. Three layers, all pointer-events:none:
+   1. the champion's own seat (crown, gold frame, 冠军 badge — see .seat.champion,
+      rendered from the view so it stays on while phase is "ended"),
+   2. a full-screen 冠军 name banner (#championFx, ~5s),
+   3. fireworks canvas above every modal (#fireworks z-index 60).
+   v21 only had layer 3, rockets took ~1.3s to reach bursting height and the
+   leaderboard covered the table at 2.8s, so on a real phone the show was
+   a few rising dots and then a modal — easy to miss entirely. Now bursts
+   explode on the first frame, the banner names the champion in huge type,
+   and the leaderboard waits 5s. */
+var fwTimer = null, fwShowTimer = null, fwParts = [], fwRockets = [];
+var fwOverlayTimer = null, fwManualUntil = 0;   /* manual preview: renders must not kill it */
+var fwPreviewSeat = -1, fwPreviewUntil = 0;     /* 测试烟花: preview the champion seat too */
+var lastEndedBroadcastAt = 0;
+function celebrateChampion(name, sub) {
+  $("championFxName").textContent = name || "冠军";
+  $("championFxSub").textContent = sub || "赢下全场";
+  var fx = $("championFx");
+  fx.classList.remove("hidden");
+  fx.classList.remove("show");
+  void fx.offsetWidth;   /* restart the pop animation on a replay */
+  fx.classList.add("show");
+  clearTimeout(fwOverlayTimer);
+  fwOverlayTimer = setTimeout(function () {
+    fwOverlayTimer = null;
+    fx.classList.add("hidden"); fx.classList.remove("show");
+  }, 5200);
+  startFireworks();
+}
+/* The one trigger every client runs: render() calls it first (before
+   anything that could throw), the 500ms ticker and visibilitychange call
+   it too, so a missed/throttled render or a phone that was locked during
+   the final hand still gets the celebration when it comes back — instead
+   of the show playing to a dark screen and only the leaderboard remaining.
+   While the page is hidden we wait: fireworks nobody sees don't count. */
+function maybeCelebrateEnded() {
+  if (!V) return;
+  if (V.phase === "ended") {
+    if (!endedShown && !document.hidden) { endedShown = true; openHistory(true); }
+  } else {
+    endedShown = false;
+    /* Host restarted / granted chips back into the game: celebration over.
+       A manual 测试烟花 preview is exempt until its own time runs out, or
+       the next broadcast render would kill it mid-show. */
+    if (fwTimer && Date.now() > fwManualUntil) stopFireworks();
+  }
+}
+function testFireworks() {
+  $("modalWrap").classList.add("hidden");   /* preview must not hide behind the rules */
+  fwManualUntil = Date.now() + 16000;
+  var name = (V && V.champion) || myName ||
+    ($("nameInput").value || "").trim().slice(0, 8) || "冠军";
+  /* On the table, also dress a seat as champion (the real champion if the
+     game already ended, otherwise your own seat) so the crown / gold frame /
+     冠军 badge can be checked without playing to the end. */
+  if (V && !$("game").classList.contains("hidden")) {
+    fwPreviewSeat = (V.phase === "ended" && V.championSeat >= 0) ? V.championSeat
+      : (mySeat >= 0 ? mySeat : 0);
+    fwPreviewUntil = Date.now() + 12000;
+    render();
+    setTimeout(function () { if (V && Date.now() >= fwPreviewUntil) render(); }, 12200);
+  }
+  celebrateChampion(name, "冠军特效预览 · 打到只剩一人时全桌都会看到");
+  toast("🎆 这是冠军特效预览：皇冠座位 + 冠军横幅 + 烟花", 3600);
+}
 function openHistory(final, immediate) {
   $("historyTitle").textContent = final && V && V.champion
     ? "🏆 冠军 " + V.champion + " · 最终排行榜" : "战绩排行榜";
   $("btnHistoryRestart").classList.toggle("hidden", !final);
   $("btnHistoryRestart").textContent = role === "host" ? "再开一局" : "等房主再开一局";
   renderHistory();
-  if (final && V && V.champion) {
-    /* Fireworks FIRST, leaderboard a beat later: the champion banner on the
-       table gets its moment under a full-screen show before the modal
-       covers the table, then the sparks keep falling over the modal
-       (canvas z-index 60, above the backdrop). A manual tap on 📊 passes
-       immediate=true and opens the ranking right away, replaying the show. */
-    startFireworks();
+  if (final) {
+    /* Celebration FIRST, leaderboard 5s later: champion banner + fireworks
+       get the full screen before the modal covers the table, then sparks
+       keep falling over the modal (canvas above its backdrop). A manual
+       tap on 📊 passes immediate=true and opens the ranking right away,
+       replaying the show over it. Fireworks fire even if champion is ""
+       (a final ranking with no celebration reads as broken). */
+    celebrateChampion(V && V.champion, "赢下全场");
     if (!immediate && $("historyWrap").classList.contains("hidden")) {
       clearTimeout(fwShowTimer);
       fwShowTimer = setTimeout(function () {
         fwShowTimer = null;
         if (V && V.phase === "ended") $("historyWrap").classList.remove("hidden");
-      }, 2800);
+      }, 5000);
       return;
     }
   }
@@ -4519,7 +4690,6 @@ function openHistory(final, immediate) {
 /* Champion fireworks: full-screen canvas ABOVE the leaderboard modal and
    its dark backdrop (see #fireworks z-index), pointer-events:none so the
    关闭 / 再开一局 buttons stay tappable underneath. */
-var fwTimer = null, fwShowTimer = null, fwParts = [], fwRockets = [];
 function startFireworks() {
   var cv = $("fireworks");
   /* Reduced-motion phones get a calmer, sparser show — not none at all:
@@ -4537,41 +4707,48 @@ function startFireworks() {
   var colors = ["#ffd968", "#ff6b6b", "#6bcbff", "#8fe3a8", "#d39bff", "#ffb59a", "#ffffff"];
   var started = Date.now();
   clearInterval(fwTimer);
+  function explode(x, y, color) {
+    var n = calm ? 44 : 96;
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * Math.PI * 2, sp = 1.2 + Math.random() * 5.6;
+      fwParts.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        r: 2 + Math.random() * 1.9,
+        life: 1, decay: 0.006 + Math.random() * 0.009, color: color });
+    }
+  }
   function launch() {
-    if (fwParts.length > 650) return;   /* keep low-end phones smooth */
+    if (fwParts.length > 950) return;   /* keep low-end phones smooth */
     fwRockets.push({
-      x: w * (0.1 + Math.random() * 0.8), y: h,
-      vy: -(h * 0.013 + Math.random() * h * 0.006),
-      targetY: h * (0.1 + Math.random() * 0.38),
+      x: w * (0.08 + Math.random() * 0.84), y: h,
+      vy: -(h * 0.02 + Math.random() * h * 0.009),
+      targetY: h * (0.08 + Math.random() * 0.4),
       color: colors[Math.floor(Math.random() * colors.length)]
     });
   }
-  launch(); launch(); launch();
+  /* Opening volley explodes IMMEDIATELY across the upper screen: v21's
+     rockets needed ~1.3s just to climb, so the first second of the show
+     was three tiny dots and players saw nothing before the modal. */
+  for (var b = 0; b < (calm ? 3 : 6); b++)
+    explode(w * (0.14 + 0.72 * (b / 5) + Math.random() * 0.05),
+            h * (0.14 + Math.random() * 0.3),
+            colors[b % colors.length]);
+  launch(); launch(); launch(); launch();
   fwTimer = setInterval(function () {
     var elapsed = Date.now() - started;
     /* Fade the last frame instead of clearing it: sparks leave trails and
        the canvas stays transparent over the modal underneath. */
     ctx.globalCompositeOperation = "destination-out";
-    ctx.fillStyle = "rgba(0,0,0,0.28)";
+    ctx.fillStyle = "rgba(0,0,0,0.24)";
     ctx.fillRect(0, 0, w, h);
     ctx.globalCompositeOperation = "lighter";
-    var rate = calm ? 0.02 : (elapsed < 4500 ? 0.07 : 0.04);
-    if (elapsed < 11000 && Math.random() < rate) launch();
+    var rate = calm ? 0.05 : (elapsed < 7000 ? 0.17 : 0.09);
+    if (elapsed < 15000 && Math.random() < rate) launch();
     fwRockets = fwRockets.filter(function (r) {
       r.y += r.vy;
       ctx.globalAlpha = 1;
       ctx.fillStyle = r.color;
-      ctx.beginPath(); ctx.arc(r.x, r.y, 3, 0, 7); ctx.fill();
-      if (r.y <= r.targetY) {
-        var n = calm ? 32 : 70;
-        for (var i = 0; i < n; i++) {
-          var a = Math.random() * Math.PI * 2, sp = 1 + Math.random() * 5.2;
-          fwParts.push({ x: r.x, y: r.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-            r: 1.6 + Math.random() * 1.4,
-            life: 1, decay: 0.008 + Math.random() * 0.012, color: r.color });
-        }
-        return false;
-      }
+      ctx.beginPath(); ctx.arc(r.x, r.y, 3.6, 0, 7); ctx.fill();
+      if (r.y <= r.targetY) { explode(r.x, r.y, r.color); return false; }
       return true;
     });
     fwParts = fwParts.filter(function (pt) {
@@ -4584,14 +4761,18 @@ function startFireworks() {
     });
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = "source-over";
-    if (elapsed > 14000 && !fwParts.length && !fwRockets.length) stopFireworks();
+    if (elapsed > 18000 && !fwParts.length && !fwRockets.length) stopFireworks();
   }, 33);
 }
 function stopFireworks() {
   clearInterval(fwTimer); fwTimer = null;
   clearTimeout(fwShowTimer); fwShowTimer = null;
+  clearTimeout(fwOverlayTimer); fwOverlayTimer = null;
   fwParts = []; fwRockets = [];
+  fwPreviewSeat = -1; fwPreviewUntil = 0;
   $("fireworks").classList.add("hidden");
+  var fx = $("championFx");
+  fx.classList.add("hidden"); fx.classList.remove("show");
 }
 /* 📊 during/after the final ranking replays the champion show instead of
    opening a plain stats box with no fireworks. */
@@ -4683,7 +4864,7 @@ $("btnGrantConfirm").addEventListener("click", function () {
   });
   syncLedger();
   if (S.phase === "ended" && activeSeats().length >= 2) {
-    S.phase = "waiting"; S.banner = ""; S.bannerSub = ""; S.champion = "";
+    S.phase = "waiting"; S.banner = ""; S.bannerSub = ""; S.champion = ""; S.championSeat = -1;
     broadcast();
     schedule(startHand, 1500);
   } else broadcast();
@@ -4732,6 +4913,7 @@ function snapshotSession() {
 window.addEventListener("pagehide", snapshotSession);
 document.addEventListener("visibilitychange", function () {
   if (document.hidden) { snapshotSession(); return; }
+  maybeCelebrateEnded();
   if (role === "guest" && joinState && joinState.joined) {
     guestSend({ type: "ping" });
     if (Date.now() - hostSeenAt > 15000) publishJoin(true);
@@ -4768,7 +4950,7 @@ $("btnRestart").addEventListener("click", function () {
     s.stack = START_STACK; s.rebuyUsed = false; s.eliminated = false; s.won = 0; s.hole = []; s.inHand = false; s.folded = false;
   });
   S.level = 0; S.levelEndsAt = Date.now() + paceMins() * 60000;
-  S.handNo = 0; S.board = []; S.pot = 0; S.banner = ""; S.bannerSub = ""; S.champion = "";
+  S.handNo = 0; S.board = []; S.pot = 0; S.banner = ""; S.bannerSub = ""; S.champion = ""; S.championSeat = -1;
   S.raiseCount = 0; S.nextHandAt = 0;
   S.phase = "waiting";
   handHistory = []; playerStats = {}; endedShown = false;
